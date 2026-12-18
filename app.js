@@ -24,7 +24,6 @@
     blobUrls: {},
     lastFocusedEl: null,
     lastInquirySummary: "",
-    canvasFilterSupported: null,
     videoQuality: null,
     videoFallbackAttempted: false
   };
@@ -178,6 +177,9 @@
       if (conn.effectiveType === "slow-2g" || conn.effectiveType === "2g" || conn.effectiveType === "3g") {
         return true;
       }
+    }
+    if (document.documentElement && document.documentElement.classList.contains("is-requested-desktop")) {
+      return false;
     }
     if (window.innerWidth <= 768) return true;
     return false;
@@ -1281,6 +1283,15 @@
     qs("#modal-close-btn").focus();
   }
 
+  function syncCompareLayerVisibility(active) {
+    var logCanvas = qs("#monitor-canvas-log");
+    var compareHud = qs("#monitor-compare-hud");
+    var frame = qs("#monitor-frame");
+    if (logCanvas) logCanvas.hidden = !active;
+    if (compareHud) compareHud.hidden = !active;
+    if (frame) frame.classList.toggle("is-comparing", !!active);
+  }
+
   function setPlayerMode(mode) {
     var item = state.activeItem;
     if (!item) return;
@@ -1303,6 +1314,7 @@
 
       canvasEl.hidden = true;
       wipeRange.hidden = true;
+      syncCompareLayerVisibility(false);
       embedWrap.classList.remove("is-canvas-backing");
       embedWrap.hidden = false;
       hudStrip.hidden = false;
@@ -1393,6 +1405,7 @@
   function closeScreening() {
     stopAllLoops();
     setBufferOverlay(false);
+    syncCompareLayerVisibility(false);
     state.isPlaying = false;
     var vid = getActiveVideoEl();
     if (vid) {
@@ -1632,6 +1645,7 @@
       });
 
       if (!img || !img.complete || img.naturalWidth === 0) {
+        syncCompareLayerVisibility(false);
         ctx.fillStyle = "#a6a198";
         ctx.font = '500 14px "JetBrains Mono", monospace';
         ctx.fillText("LOADING MASTER FRAME...", 28, H / 2);
@@ -1639,77 +1653,58 @@
       }
     }
 
-    function supportsCanvasFilter(c) {
-      if (state.canvasFilterSupported !== null) return state.canvasFilterSupported;
+    var drewSource = false;
+    if (canDrawLiveVideo) {
       try {
-        c.filter = "saturate(0.5)";
-        state.canvasFilterSupported = typeof c.filter === "string" && c.filter.indexOf("saturate") !== -1;
-        c.filter = "none";
+        var vScale = Math.min(W / vid.videoWidth, H / vid.videoHeight);
+        var vw = vid.videoWidth * vScale;
+        var vh = vid.videoHeight * vScale;
+        ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+        drewSource = true;
       } catch (err) {
-        state.canvasFilterSupported = false;
+        drewSource = false;
       }
-      return state.canvasFilterSupported;
-    }
-
-    function drawVisualSource(filterStr) {
-      ctx.save();
-      if (supportsCanvasFilter(ctx)) {
-        ctx.filter = filterStr || "none";
-      }
-      if (canDrawLiveVideo) {
-        try {
-          var vScale = Math.min(W / vid.videoWidth, H / vid.videoHeight);
-          var vw = vid.videoWidth * vScale;
-          var vh = vid.videoHeight * vScale;
-          ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
-          ctx.restore();
-          return true;
-        } catch (err) {
-          ctx.restore();
-          return false;
-        }
-      }
+    } else if (img) {
       var iScale = Math.min(W / img.naturalWidth, H / img.naturalHeight);
       var dw = img.naturalWidth * iScale;
       var dh = img.naturalHeight * iScale;
       ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      ctx.restore();
-      return true;
+      drewSource = true;
     }
 
-    if (state.compareGrade) {
-      var splitX = Math.round((state.wipePercent / 100) * W);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, splitX, H);
-      ctx.clip();
-      var drewFlat = drawVisualSource("saturate(0.32) contrast(0.74) brightness(1.13)");
-      if (drewFlat && !supportsCanvasFilter(ctx)) {
-        ctx.fillStyle = "rgba(182, 180, 174, 0.24)";
-        ctx.fillRect(0, 0, splitX, H);
-      }
-      ctx.restore();
+    var barH = 0;
+    if (state.aspectGuide === "2.39") {
+      var scopeH = Math.round(W / 2.39);
+      barH = Math.max(0, Math.round((H - scopeH) / 2));
+    }
 
-      if (drewFlat) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(splitX, 0, W - splitX, H);
-        ctx.clip();
-        drawVisualSource("");
-        ctx.restore();
-
-        ctx.fillStyle = "#d49b54";
-        ctx.fillRect(splitX - 1, 0, 2, H);
-        drawCanvasPill(ctx, 18, 18, "FLAT / UNGRADED", "rgba(11,11,13,0.78)", "#e9e4da");
-        drawCanvasPill(ctx, W - 122, 18, "FINAL GRADE", "rgba(11,11,13,0.78)", "#d49b54");
+    if (state.compareGrade && drewSource) {
+      var logCanvas = qs("#monitor-canvas-log");
+      var splitLine = qs("#monitor-split-line");
+      var logCtx = logCanvas && logCanvas.getContext ? logCanvas.getContext("2d") : null;
+      if (logCanvas && logCtx) {
+        logCtx.clearRect(0, 0, W, H);
+        logCtx.drawImage(canvas, 0, 0);
+        var rightClip = (100 - state.wipePercent) + "%";
+        var clipVal;
+        if (state.aspectGuide === "2.39" && barH > 0) {
+          var barPct = ((barH / H) * 100).toFixed(3) + "%";
+          clipVal = "inset(" + barPct + " " + rightClip + " " + barPct + " 0)";
+        } else {
+          clipVal = "inset(0 " + rightClip + " 0 0)";
+        }
+        logCanvas.style.webkitClipPath = clipVal;
+        logCanvas.style.clipPath = clipVal;
       }
+      if (splitLine) {
+        splitLine.style.left = state.wipePercent + "%";
+      }
+      syncCompareLayerVisibility(true);
     } else {
-      drawVisualSource("");
+      syncCompareLayerVisibility(false);
     }
 
     if (state.aspectGuide === "2.39") {
-      var scopeH = Math.round(W / 2.39);
-      var barH = Math.max(0, Math.round((H - scopeH) / 2));
       ctx.fillStyle = "rgba(4, 4, 6, 0.92)";
       ctx.fillRect(0, 0, W, barH);
       ctx.fillRect(0, H - barH, W, barH);
@@ -1821,6 +1816,9 @@
       btn.setAttribute("aria-pressed", state.compareGrade ? "true" : "false");
     }
     if (range) range.hidden = !state.compareGrade;
+    if (!state.compareGrade) {
+      syncCompareLayerVisibility(false);
+    }
     drawMonitorFrame();
   }
 

@@ -2,7 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var hasMobileToken = /iPhone|iPod|Android|Mobile|IEMobile|Opera Mini/i.test(ua);
+      var hasDesktopOS = /Macintosh|Mac OS X|Windows NT|X11|CrOS/i.test(ua);
+      var isCriOSDesktop = /CriOS\//i.test(ua) && !hasMobileToken;
+      var isTouch =
+        (navigator.maxTouchPoints && navigator.maxTouchPoints > 1) ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      var shortSide = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+      if ((isCriOSDesktop || (hasDesktopOS && !hasMobileToken)) && isTouch && shortSide <= 520) {
+        var vp = document.getElementById("viewport-meta");
+        var curW = window.innerWidth || shortSide;
+        var scale = Math.max(0.25, Math.min(1, curW / 1040)).toFixed(3);
+        if (vp) {
+          vp.setAttribute("content", "width=1040, initial-scale=" + scale + ", viewport-fit=cover");
+        }
+        document.documentElement.classList.add("is-requested-desktop");
+      }
+    })();
+  </script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -479,6 +500,12 @@
         <div class="screening-stage-col">
           <div class="monitor-frame" id="monitor-frame">
             <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540"></canvas>
+            <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540" hidden aria-hidden="true"></canvas>
+            <div class="monitor-compare-hud" id="monitor-compare-hud" hidden aria-hidden="true">
+              <div class="monitor-split-line" id="monitor-split-line"></div>
+              <span class="monitor-pill monitor-pill-log mono">FLAT / LOG</span>
+              <span class="monitor-pill monitor-pill-grade mono">FINAL GRADE</span>
+            </div>
             <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
             <div class="monitor-buffer-overlay mono" id="monitor-buffer-overlay" hidden>
               <span class="buffer-spinner" aria-hidden="true"></span>
