@@ -1,23 +1,28 @@
-[
-  {
-    "AllowedOrigins": [
-      "https://victorfolabi.pages.dev",
-      "https://victorfolabi.github.io",
-      "http://localhost:*"
-    ],
-    "AllowedMethods": [
-      "GET",
-      "HEAD"
-    ],
-    "AllowedHeaders": [
-      "*"
-    ],
-    "ExposeHeaders": [
-      "Content-Length",
-      "Content-Range",
-      "Accept-Ranges",
-      "ETag"
-    ],
-    "MaxAgeSeconds": 86400
-  }
-]
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://victorfolabi.pages.dev",
+          "https://victorfolabi.github.io",
+          "http://localhost:8765",
+          "http://localhost:8767"
+        ],
+        "methods": [
+          "GET",
+          "HEAD"
+        ],
+        "headers": [
+          "*"
+        ]
+      },
+      "exposeHeaders": [
+        "Content-Length",
+        "Content-Range",
+        "Accept-Ranges",
+        "ETag"
+      ],
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

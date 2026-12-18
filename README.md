@@ -6,18 +6,19 @@ A projects-first personal portfolio built for DaVinci Resolve workflows, featuri
 
 Do **not** store dozens of heavy MP4s inside your website Git repository. Keep the code + thumbnails tiny (`< 5 MB`) on your site host and serve MP4s directly from **Cloudflare R2** (`10 GB` free storage, `$0` egress bandwidth):
 
-1. **Deploy the site files (`< 5 MB` once local MP4s move to R2) for free:**
-   - **Cloudflare Pages** (`https://victorfolabi.pages.dev`, unlimited static bandwidth, Lagos/global edge PoPs, `25 MiB` max single file — ideal with R2 or faststart web MP4s under `25 MiB`).
-   - **GitHub Pages** (`https://victorfolabi.github.io`, `1 GB` repo limit, `100 MB` max single file).
+1. **Site hosting (tiny `< 3.5 MB` Git repo without heavy MP4s):**
+   - **Live Primary — Cloudflare Pages:** `https://victorfolabi.pages.dev` (unlimited static bandwidth, Lagos/global edge PoPs, `25 MiB` max single file).
+   - **GitHub Mirror — GitHub Pages:** `https://victorfolabi.github.io` (`1 GB` repo limit, `100 MB` max single file).
    - Attach a custom domain (`victorfolabi.com`, `victorfolabi.me`, or `victorfolabi.com.ng`) for **$0** on either host.
-2. **Prepare & host dual-stream videos + hover-scrub sprites on Cloudflare R2 (`media.r2BaseUrl`):**
-   - Export an MP4 from DaVinci Resolve 21, then run [`tools/prepare_r2_video.py`](./tools/prepare_r2_video.py) with `--mobile-out` and `--sprite-out` to write paired `+faststart` (`moov` at byte `0`) streams (`1080p HD` + `720p Fast` mobile) plus a 60-frame silent hover-scrub contact sheet:
+2. **Media hosting — Cloudflare R2 (`victorfolabi-media`):**
+   - Active public bucket URL configured in `window.PORTFOLIO_CONFIG.media.r2BaseUrl`: `https://pub-20c78c394a43498d90e2d2f65800d095.r2.dev` (CORS configured via [`r2-cors.json`](./r2-cors.json)).
+   - For each new cut exported from DaVinci Resolve 21, run [`tools/prepare_r2_video.py`](./tools/prepare_r2_video.py) with `--mobile-out` and `--sprite-out` to generate paired `+faststart` (`moov` at byte `0`) streams (`1080p HD` + `720p Fast` mobile) plus a 60-frame silent hover-scrub contact sheet:
      ```bash
      python3 tools/prepare_r2_video.py raw_export.mp4 --out r2_ready/my-cut.mp4 --mobile-out r2_ready/my-cut-mobile.mp4 --sprite-out r2_ready/my-cut-scrub-sprite.jpg
      ```
-   - Upload your faststart MP4s and scrub sprites to a public Cloudflare R2 bucket (applying [`r2-cors.json`](./r2-cors.json) on the bucket), paste the bucket base URL into `window.PORTFOLIO_CONFIG.media.r2BaseUrl` inside [`projects.js`](./projects.js), and set `videoKey`, `videoMobileKey`, and `scrubSprite.key` on each project.
-3. **Update domain & Open Graph tags when switching hosts or adding a custom domain:**
-   - When switching from `https://victorfolabi.github.io` to `https://victorfolabi.pages.dev` or a custom domain (`victorfolabi.com`, `victorfolabi.me`, or `victorfolabi.com.ng`), update `<link rel="canonical">`, `og:url`, `og:image`, and `twitter:image` in [`index.html`](./index.html) (and `media.siteUrl` in [`projects.js`](./projects.js)) so LinkedIn, Telegram, and Instagram render your [`assets/og-preview.jpg`](./assets/og-preview.jpg) share card cleanly.
+   - Upload those 3 files to the `victorfolabi-media` R2 bucket and set `videoKey`, `videoMobileKey`, and `scrubSprite.key` (leaving `url: ""`) inside [`projects.js`](./projects.js).
+3. **Update domain & Open Graph tags when adding a custom domain:**
+   - The repo is preconfigured for `https://victorfolabi.pages.dev`. If you attach a custom domain (`victorfolabi.com`, `victorfolabi.me`, or `victorfolabi.com.ng`), update `<link rel="canonical">`, `og:url`, `og:image`, and `twitter:image` in [`index.html`](./index.html) (and `media.siteUrl` in [`projects.js`](./projects.js)) so LinkedIn, Telegram, and Instagram render your [`assets/og-preview.jpg`](./assets/og-preview.jpg) share card cleanly.
    - Ensure your Google Docs **Video Editor Resume** sharing setting is set to **"Anyone with the link → Viewer"** so hiring managers clicking **Resume ↗** can open it immediately.
 
 ## Exporting Real Timelines from DaVinci Resolve 21 → Portfolio

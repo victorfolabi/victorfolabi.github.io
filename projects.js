@@ -21,8 +21,8 @@ window.PORTFOLIO_CONFIG = {
     // Set this to your Cloudflare R2 public bucket or custom media domain
     // (e.g., "https://media.victorfolabi.com" or "https://pub-xxxx.r2.dev")
     // once uploaded. Leave "" to serve local files from ./assets/.
-    r2BaseUrl: "",
-    siteUrl: "https://victorfolabi.github.io",
+    r2BaseUrl: "https://pub-20c78c394a43498d90e2d2f65800d095.r2.dev",
+    siteUrl: "https://victorfolabi.pages.dev",
     maxFeaturedDefault: 4,
     maxRecommendedLiveCuts: 10
   },
@@ -130,12 +130,12 @@ window.PORTFOLIO_CONFIG = {
         "./assets/hms-clip-15.jpg"
       ],
       videoKey: "hms-22-promo.mp4",
-      videoUrl: "./assets/hms-22-promo.mp4",
+      videoUrl: "",
       videoMobileKey: "hms-22-promo-mobile.mp4",
-      videoMobileUrl: "./assets/hms-22-promo-mobile.mp4",
+      videoMobileUrl: "",
       scrubSprite: {
         key: "hms-22-scrub-sprite.jpg",
-        url: "./assets/hms-22-scrub-sprite.jpg",
+        url: "",
         cols: 10,
         rows: 6,
         frames: 60,
