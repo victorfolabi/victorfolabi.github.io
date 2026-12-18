@@ -133,6 +133,15 @@ window.PORTFOLIO_CONFIG = {
       videoUrl: "./assets/hms-22-promo.mp4",
       videoMobileKey: "hms-22-promo-mobile.mp4",
       videoMobileUrl: "./assets/hms-22-promo-mobile.mp4",
+      scrubSprite: {
+        key: "hms-22-scrub-sprite.jpg",
+        url: "./assets/hms-22-scrub-sprite.jpg",
+        cols: 10,
+        rows: 6,
+        frames: 60,
+        tileWidth: 320,
+        tileHeight: 180
+      },
       driveUrl: "https://drive.google.com/file/d/1QfIkm262Idw0aRSCycUy_H6b4b-MUvDG/view?usp=drivesdk",
       impactHeadline: "DaVinci Resolve 21 · Original 22.drp Sequence (16 Clips · V1/V2/A1 · 1,169f)",
       metrics: [

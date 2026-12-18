@@ -216,6 +216,19 @@
     return raw;
   }
 
+  function resolveProjectSpriteUrl(project) {
+    if (!project || !project.scrubSprite) return "";
+    var raw = project.scrubSprite.url ? project.scrubSprite.url.trim() : "";
+    if (raw && (raw.indexOf("data:image/") === 0 || /^https?:\/\//i.test(raw))) {
+      return raw;
+    }
+    var r2Base = CONFIG.media && CONFIG.media.r2BaseUrl ? CONFIG.media.r2BaseUrl.trim().replace(/\/+$/, "") : "";
+    if (r2Base && project.scrubSprite.key) {
+      return r2Base + "/" + project.scrubSprite.key.replace(/^\/+/, "");
+    }
+    return raw;
+  }
+
   function setBufferOverlay(visible, text) {
     var overlay = qs("#monitor-buffer-overlay");
     if (!overlay) return;
@@ -570,6 +583,7 @@
         '" decoding="async"' +
         (idx === 0 ? ' fetchpriority="high"' : ' loading="lazy"') +
         ' />' +
+        (p.scrubSprite ? '<canvas class="card-scrub-canvas" width="480" height="270" aria-hidden="true"></canvas>' : "") +
         '<div class="card-media-vignette"></div>' +
         '<div class="card-top-hud mono">' +
         '<span class="hud-tag' +
@@ -582,8 +596,11 @@
         "</span>" +
         "</div>" +
         '<div class="card-center-play"><span class="play-pill-btn">▶ Watch Cut &amp; Breakdown</span></div>' +
+        (p.scrubSprite ? '<div class="card-scrub-playhead" aria-hidden="true"></div>' : "") +
         '<div class="card-scrub-hud mono">' +
-        '<div class="scrub-tc-row"><span class="scrub-live-tc">00:00:00:00</span><span>' +
+        '<div class="scrub-tc-row"><span class="scrub-live-tc">00:00:00:00</span>' +
+        (p.scrubSprite ? '<span class="scrub-hint">HOVER SCRUB · SILENT</span>' : "") +
+        "<span>" +
         totalTc +
         "</span></div>" +
         '<div class="scrub-track"><div class="scrub-fill"></div></div>' +
@@ -663,16 +680,89 @@
     qsa(".card-media", container).forEach(function (mediaEl) {
       var fill = qs(".scrub-fill", mediaEl);
       var liveTc = qs(".scrub-live-tc", mediaEl);
+      var playheadEl = qs(".card-scrub-playhead", mediaEl);
+      var spriteCanvas = qs(".card-scrub-canvas", mediaEl);
+      var spriteCtx = spriteCanvas && spriteCanvas.getContext ? spriteCanvas.getContext("2d") : null;
       var dur = Number(mediaEl.getAttribute("data-duration")) || 38.97;
       var fps = Number(mediaEl.getAttribute("data-fps")) || 30;
-      mediaEl.addEventListener("mousemove", function (e) {
+      var proj = findProjectById(mediaEl.getAttribute("data-open-id"));
+      var spriteMeta = proj && proj.scrubSprite;
+      var spriteUrl = resolveProjectSpriteUrl(proj);
+
+      var lastRatio = null;
+      var spriteImg = null;
+      var spriteLoaded = false;
+      var isHovering = false;
+
+      function drawScrubFrame(ratio) {
+        var clamped = Math.max(0, Math.min(1, ratio));
+        var pct = (clamped * 100).toFixed(2) + "%";
+        if (fill) fill.style.width = pct;
+        if (playheadEl) playheadEl.style.left = pct;
+        if (liveTc) liveTc.textContent = formatSMPTE(clamped * dur, fps);
+
+        if (!spriteCtx || !spriteCanvas || !spriteMeta || !spriteLoaded || !spriteImg || !spriteImg.naturalWidth) {
+          return;
+        }
+
+        var cols = spriteMeta.cols || 10;
+        var rows = spriteMeta.rows || 6;
+        var total = spriteMeta.frames || (cols * rows);
+        var tileW = spriteImg.naturalWidth / cols;
+        var tileH = spriteImg.naturalHeight / rows;
+        var frameIdx = Math.min(total - 1, Math.max(0, Math.floor(clamped * total)));
+        var col = frameIdx % cols;
+        var row = Math.floor(frameIdx / cols);
+
+        spriteCtx.drawImage(
+          spriteImg,
+          col * tileW,
+          row * tileH,
+          tileW,
+          tileH,
+          0,
+          0,
+          spriteCanvas.width,
+          spriteCanvas.height
+        );
+        mediaEl.classList.add("is-scrubbing");
+      }
+
+      function ensureSpriteLoaded() {
+        if (!spriteUrl || !spriteMeta || spriteLoaded) return;
+        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+          spriteLoaded = true;
+          return;
+        }
+        spriteImg = loadImage(spriteUrl, function (readyImg) {
+          spriteImg = readyImg;
+          spriteLoaded = true;
+          if (isHovering && lastRatio !== null) {
+            drawScrubFrame(lastRatio);
+          }
+        });
+        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+          spriteLoaded = true;
+        }
+      }
+
+      mediaEl.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "touch") return;
         var rect = mediaEl.getBoundingClientRect();
+        if (!rect.width) return;
+        isHovering = true;
         var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        if (fill) fill.style.width = (ratio * 100).toFixed(1) + "%";
-        if (liveTc) liveTc.textContent = formatSMPTE(ratio * dur, fps);
+        lastRatio = ratio;
+        ensureSpriteLoaded();
+        drawScrubFrame(ratio);
       });
-      mediaEl.addEventListener("mouseleave", function () {
+
+      mediaEl.addEventListener("pointerleave", function () {
+        isHovering = false;
+        lastRatio = null;
+        mediaEl.classList.remove("is-scrubbing");
         if (fill) fill.style.width = "0%";
+        if (playheadEl) playheadEl.style.left = "0%";
         if (liveTc) liveTc.textContent = "00:00:00:00";
       });
     });

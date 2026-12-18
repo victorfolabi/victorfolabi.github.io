@@ -633,8 +633,28 @@ a {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
 }
 
+.card-scrub-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.14s ease;
+}
+
+.card-media.is-scrubbing .card-scrub-canvas {
+  opacity: 1;
+}
+
 .project-card:hover .card-media img {
   transform: scale(1.03);
+}
+
+.project-card:hover .card-media.is-scrubbing img {
+  transform: none;
 }
 
 .card-media-vignette {
@@ -647,6 +667,7 @@ a {
     rgba(8, 8, 9, 0.32) 100%
   );
   pointer-events: none;
+  z-index: 2;
 }
 
 .card-top-hud {
@@ -660,6 +681,7 @@ a {
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
+  z-index: 3;
 }
 
 .hud-tag {
@@ -685,11 +707,16 @@ a {
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
+  z-index: 3;
 }
 
 .card-media:hover .card-center-play,
 .card-media:focus-within .card-center-play {
   opacity: 1;
+}
+
+.card-media.is-scrubbing .card-center-play {
+  opacity: 0;
 }
 
 .play-pill-btn {
@@ -705,6 +732,24 @@ a {
   font-weight: 500;
 }
 
+.card-scrub-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0%;
+  width: 2px;
+  background: var(--playhead);
+  box-shadow: 0 0 8px rgba(212, 155, 84, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.14s ease;
+}
+
+.card-media.is-scrubbing .card-scrub-playhead {
+  opacity: 1;
+}
+
 .card-scrub-hud {
   position: absolute;
   left: 12px;
@@ -714,19 +759,28 @@ a {
   flex-direction: column;
   gap: 6px;
   pointer-events: none;
+  z-index: 3;
 }
 
 .scrub-tc-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   color: rgba(243, 239, 230, 0.9);
   opacity: 0;
   transition: opacity 0.18s ease;
 }
 
-.card-media:hover .scrub-tc-row {
+.scrub-hint {
+  font-size: 10.5px;
+  color: rgba(243, 239, 230, 0.68);
+  letter-spacing: 0.04em;
+}
+
+.card-media:hover .scrub-tc-row,
+.card-media.is-scrubbing .scrub-tc-row {
   opacity: 1;
 }
 
@@ -740,7 +794,8 @@ a {
   transition: opacity 0.18s ease;
 }
 
-.card-media:hover .scrub-track {
+.card-media:hover .scrub-track,
+.card-media.is-scrubbing .scrub-track {
   opacity: 1;
 }
 
@@ -2360,6 +2415,10 @@ a {
 @media (hover: none), (pointer: coarse) {
   .card-center-play {
     opacity: 0.92;
+  }
+
+  .card-scrub-playhead {
+    display: none;
   }
 
   .project-card:hover,
