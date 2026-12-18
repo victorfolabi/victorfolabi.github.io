@@ -49,12 +49,26 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='%23d49b54'%3EVF%3C/text%3E%3C/svg%3E"
   />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="preload" as="image" href="./assets/hms-poster.jpg" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
+    rel="preload"
+    as="style"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  />
+  <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="portfolio-app" data-theme="dark">
@@ -65,7 +79,7 @@
   <header class="site-nav">
     <div class="container nav-inner">
       <a class="brand-mark" href="#top" aria-label="Victor Folabi Home">
-        <img class="brand-avatar" id="brand-avatar" src="./assets/pfp.png" alt="Victor Folabi portrait" decoding="async" />
+        <img class="brand-avatar" id="brand-avatar" src="./assets/pfp-avatar.jpg" width="34" height="34" alt="Victor Folabi portrait" decoding="async" />
         <span class="brand-text">
           <span class="brand-name" id="brand-name">Victor Folabi</span>
           <span class="brand-role mono">Video Editor</span>
@@ -156,7 +170,7 @@
       <div class="container hero-grid">
         <div>
           <div class="hero-identity-row">
-            <img class="hero-avatar" id="hero-avatar" src="./assets/pfp.png" alt="Victor Folabi" />
+            <img class="hero-avatar" id="hero-avatar" src="./assets/pfp-avatar.jpg" width="50" height="50" decoding="async" alt="Victor Folabi" />
             <div class="hero-identity-meta">
               <span class="hero-identity-name" id="hero-identity-name">Victor Folabi</span>
               <span class="hero-identity-role mono" id="hero-identity-role">Video Editor · Akure, Nigeria</span>
@@ -182,7 +196,7 @@
             aria-label="Watch Featured Cut — HMS Treats 'n More (00:39)"
           >
             <span class="showreel-thumb-box">
-              <img src="./assets/hms-clip-14.jpg" alt="HMS Treats 'n More 22 Cupcake Box Promo frame" id="hero-featured-thumb" />
+              <img src="./assets/hms-poster.jpg" width="132" height="74" fetchpriority="high" decoding="async" alt="HMS Treats 'n More 22 Cupcake Box Promo frame" id="hero-featured-thumb" />
               <span class="showreel-play-badge" aria-hidden="true">
                 <span class="showreel-play-circle">
                   <svg width="11" height="12" viewBox="0 0 12 14" fill="currentColor">
@@ -317,7 +331,7 @@
 
           <div class="contact-direct-card">
             <div class="contact-editor-header">
-              <img class="contact-avatar" id="contact-avatar" src="./assets/pfp.png" alt="Victor Folabi" />
+              <img class="contact-avatar" id="contact-avatar" src="./assets/pfp-avatar.jpg" width="44" height="44" loading="lazy" decoding="async" alt="Victor Folabi" />
               <div>
                 <span class="contact-editor-name" id="contact-editor-name">Victor Folabi</span>
                 <span class="contact-editor-role mono">Direct Inquiries · Video Editor</span>
@@ -484,6 +498,10 @@
           <div class="monitor-frame" id="monitor-frame">
             <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540"></canvas>
             <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
+            <div class="monitor-buffer-overlay mono" id="monitor-buffer-overlay" hidden>
+              <span class="buffer-spinner" aria-hidden="true"></span>
+              <span id="monitor-buffer-text">Loading video stream…</span>
+            </div>
             <input
               type="range"
               min="10"
@@ -523,6 +541,15 @@
               <button type="button" class="cinema-btn mono guide-btn is-active" data-guide="off">Clean</button>
               <button type="button" class="cinema-btn mono guide-btn" data-guide="2.39">2.39:1</button>
               <button type="button" class="cinema-btn mono guide-btn" data-guide="9:16">9:16</button>
+              <button
+                type="button"
+                class="cinema-btn mono"
+                id="quality-toggle-btn"
+                title="Switch between 720p Fast (Mobile) and 1080p HD stream"
+                hidden
+              >
+                1080p HD
+              </button>
               <a
                 class="cinema-btn"
                 id="hud-drive-link"

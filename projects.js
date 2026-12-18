@@ -68,7 +68,7 @@ window.PORTFOLIO_CONFIG = {
   editor: {
     name: "Victor Folabi",
     monogram: "VF",
-    avatar: "./assets/pfp.png",
+    avatar: "./assets/pfp-avatar.jpg",
     title: "Video Editor — DaVinci Resolve 21",
     tagline: "Clean cuts, disciplined workflows, and stories built in DaVinci Resolve.",
     subtitle: "Early-career video editor based in Akure, Nigeria — shaping brand promos, social edits, and YouTube stories in DaVinci Resolve 21.",
@@ -99,7 +99,7 @@ window.PORTFOLIO_CONFIG = {
       featured: true,
       niche: "commercial",
       title: '"22" Floral Cupcake Box Promo',
-      client: "HMS Treats 'n More",
+      client: "HMS Treats \'n More",
       category: "Brand Promo / Social",
       roleTags: ["Edit", "Color Balance", "Multi-Track Delivery"],
       roleDisplay: "Editor · Pacing, Color Balance & Social Delivery",
@@ -111,7 +111,7 @@ window.PORTFOLIO_CONFIG = {
       fps: "30.000",
       codec: "H.264 MP4 · AAC Audio",
       workflowArchive: "22.drp · 16 Clips (V1/V2/A1) · 1,169f",
-      poster: "./assets/hms-clip-14.jpg",
+      poster: "./assets/hms-poster.jpg",
       secondaryStills: [
         "./assets/hms-clip-01.jpg",
         "./assets/hms-clip-02.jpg",
@@ -131,6 +131,17 @@ window.PORTFOLIO_CONFIG = {
       ],
       videoKey: "hms-22-promo.mp4",
       videoUrl: "./assets/hms-22-promo.mp4",
+      videoMobileKey: "hms-22-promo-mobile.mp4",
+      videoMobileUrl: "./assets/hms-22-promo-mobile.mp4",
+      scrubSprite: {
+        key: "hms-22-scrub-sprite.jpg",
+        url: "./assets/hms-22-scrub-sprite.jpg",
+        cols: 10,
+        rows: 6,
+        frames: 60,
+        tileWidth: 320,
+        tileHeight: 180
+      },
       driveUrl: "https://drive.google.com/file/d/1QfIkm262Idw0aRSCycUy_H6b4b-MUvDG/view?usp=drivesdk",
       impactHeadline: "DaVinci Resolve 21 · Original 22.drp Sequence (16 Clips · V1/V2/A1 · 1,169f)",
       metrics: [
