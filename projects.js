@@ -33,35 +33,35 @@ window.PORTFOLIO_CONFIG = {
       label: "Featured",
       inquiryFormat: "Brand Promo / Social",
       emptyTitle: "Featured Cuts",
-      emptySubtitle: "Top 3–4 flagship edits curated for reviewers and hiring managers."
+      emptySubtitle: "Flagship edits curated for hiring managers."
     },
     {
       id: "commercial",
       label: "Commercial",
       inquiryFormat: "Brand Promo / Social",
       emptyTitle: "Commercial & Brand Promos",
-      emptySubtitle: "Product reveals, paid-ad creative, and tight 30s–60s commercial spots."
+      emptySubtitle: "Product reveals, paid-ad cuts, and 30s–60s spots."
     },
     {
       id: "youtube",
       label: "YouTube",
       inquiryFormat: "Long-Form YouTube",
       emptyTitle: "Long-Form YouTube Edits",
-      emptySubtitle: "3–6 min docu-style, commentary, and retention-driven storytelling actively moving through Phase 1–4 of the DaVinci Resolve 20 roadmap."
+      emptySubtitle: "Docu-style and commentary cuts currently in production."
     },
     {
       id: "b2b-courses",
       label: "B2B & Courses",
       inquiryFormat: "Online Course / Explainer",
-      emptyTitle: "B2B, SaaS & Online Courses",
-      emptySubtitle: "1.5–6 min product walkthroughs, talking-head + screen-recording lessons, and Fusion callout templates slated in the DaVinci Resolve 20 roadmap."
+      emptyTitle: "B2B, SaaS & Courses",
+      emptySubtitle: "Product walkthroughs and lesson edits with Fusion callouts."
     },
     {
       id: "podcast-craft",
       label: "Podcast & Craft",
       inquiryFormat: "Podcast & Repurposing",
-      emptyTitle: "Podcast Repurposing & Craft Breakdowns",
-      emptySubtitle: "Multicam podcast cuts + vertical clips, Color split-screen wipes, Fairlight A/B audio mixes, and Fusion VFX breakdowns."
+      emptyTitle: "Podcast & Craft Breakdowns",
+      emptySubtitle: "Multicam clips, Color wipes, Fairlight mixes, and Fusion VFX."
     }
   ],
 
@@ -70,12 +70,12 @@ window.PORTFOLIO_CONFIG = {
     monogram: "VF",
     avatar: "./assets/pfp-avatar.jpg",
     title: "Video Editor — DaVinci Resolve 21",
-    tagline: "Clean cuts, disciplined workflows, and stories built in DaVinci Resolve.",
-    subtitle: "Early-career video editor based in Akure, Nigeria — shaping brand promos, social edits, and YouTube stories in DaVinci Resolve 21.",
+    tagline: "Clean cuts and structured stories in DaVinci Resolve.",
+    subtitle: "Brand promos, social cuts, and YouTube edits — built in DaVinci Resolve 21.",
     location: "Akure, Nigeria",
-    timezone: "UTC+1 (WAT) · Remote Worldwide",
+    timezone: "WAT · Remote Worldwide",
     availability: "Open for Projects",
-    responseTime: "Replies within 24 hours",
+    responseTime: "Replies within 24h",
     email: "folabiv@gmail.com",
     software: [
       "DaVinci Resolve 21",
@@ -99,10 +99,10 @@ window.PORTFOLIO_CONFIG = {
       featured: true,
       niche: "commercial",
       title: '"22" Floral Cupcake Box Promo',
-      client: "HMS Treats \'n More",
-      category: "Brand Promo / Social",
+      client: "HMS Treats 'n More",
+      category: "Brand Promo",
       roleTags: ["Edit", "Color Balance", "Multi-Track Delivery"],
-      roleDisplay: "Editor · Pacing, Color Balance & Social Delivery",
+      roleDisplay: "Edit, Color Balance & Social Delivery",
       year: "2026",
       duration: "00:39",
       durationSec: 38.97,
@@ -146,10 +146,10 @@ window.PORTFOLIO_CONFIG = {
       impactHeadline: "DaVinci Resolve 21 · Original 22.drp Sequence (16 Clips · V1/V2/A1 · 1,169f)",
       metrics: [
         { value: "00:39", label: "Runtime" },
-        { value: "16 (V1/V2/A1)", label: "Timeline Clips" },
-        { value: "DaVinci Resolve", label: "Edit & Color Grade" }
+        { value: "16 Clips", label: "V1 / V2 / A1" },
+        { value: "Resolve 21", label: "22.drp Sequence" }
       ],
-      brief: "Create a crisp 39-second promotional reveal for Akure pastry brand HMS Treats 'n More highlighting a custom sculpted \"22\" buttercream floral cupcake box from raw bake prep to finished brand card.",
+      brief: '39-second product reveal taking a custom sculpted "22" floral cupcake box from bare bake prep to final brand lockup.',
       approach: "Assembled a 16-clip multi-track sequence (V1/V2/A1, 1,169 frames @ 30 fps) directly in DaVinci Resolve: opened with rapid 1.2s–1.3s cuts alternating live video and photography stills over the unfrosted tray, pushed into Color-Page balanced macro piping shots, layered a V2 sticker cutaway into the sunlit hero frame, and overlapped a transparent PNG emblem lockup over the continuous Francis Lai score.",
       deliverables: [
         "00:39 Social Master MP4 (1920×1080 · 30 fps · H.264)",
@@ -485,75 +485,75 @@ window.PORTFOLIO_CONFIG = {
       phase: "Phase 1 · Active",
       nicheId: "commercial",
       niche: "Paid-Ad & Brand Creative",
-      goal: "High-impact 60s spot built around visual hooks, tight J/L cuts, and clear call-to-action pacing."
+      goal: "Hook-led 60s spot with tight J/L cuts and clear CTA pacing."
     },
     {
       title: "Long-Form YouTube Piece (3–6 min)",
-      phase: "Phase 1 · Planned",
+      phase: "Phase 1",
       nicheId: "youtube",
       niche: "Docu-Style & Commentary",
-      goal: "Structured A-roll/B-roll assembly engineered for viewer retention, narrative flow, and pacing control."
+      goal: "Retention-focused A-roll/B-roll storytelling and pacing control."
     },
     {
       title: "B2B / SaaS & Course Walkthrough (2–6 min)",
-      phase: "Phase 1 · Planned",
+      phase: "Phase 1",
       nicheId: "b2b-courses",
       niche: "Corporate, SaaS & Courses",
-      goal: "Talking-head + screen-recording lessons and SaaS walkthroughs with Smart Bin organization and crisp Fusion callouts."
+      goal: "Talking-head and screen-recorded lessons with Fusion callouts."
     },
     {
       title: "Multicam Podcast Cut + 3 Vertical Clips",
-      phase: "Phase 1 · Planned",
+      phase: "Phase 1",
       nicheId: "podcast-craft",
       niche: "Podcast & Repurposing",
-      goal: "Synced multicam conversation repurposed into 3 punchy 9:16 vertical social clips with clean captions."
+      goal: "Synced multicam edit repurposed into 3 captioned 9:16 clips."
     },
     {
       title: "Color Grading Split-Screen Breakdown Reel",
-      phase: "Phase 2 · Planned",
+      phase: "Phase 2",
       nicheId: "podcast-craft",
       niche: "Colorist Showcase",
-      goal: "10-second RAW/Log vs. Final Grade wipe comparisons plus a reusable PowerGrade node tree album."
+      goal: "Log vs. final grade wipes plus reusable PowerGrade node trees."
     },
     {
       title: "Fairlight Audio Mix & Fusion VFX Breakdowns",
-      phase: "Phases 3–4 · Planned",
+      phase: "Phases 3–4",
       nicheId: "podcast-craft",
       niche: "Sound & Motion / VFX",
-      goal: "A/B dialogue cleanup at broadcast LUFS alongside planar screen replacements and reusable Fusion macros."
+      goal: "LUFS dialogue cleanup, planar screen tracks, and Fusion macros."
     }
   ],
 
   achievements: [
     {
-      kicker: "Verified Certification · Aug 19, 2026",
+      kicker: "Verified · Aug 19, 2026",
       title: "micro1 Certified Talent",
       meta: "AI Interview Certification",
-      description: "Certified by micro1 for outstanding performance during micro1's technical AI interview evaluation."
+      description: "Passed micro1's technical AI interview evaluation."
     },
     {
-      kicker: "Academic & Technical Foundation",
+      kicker: "Education",
       title: "B.Tech Computer Science — FUTA",
-      meta: "Federal University of Technology, Akure · Graduated Nov 2026",
-      description: "Systems-minded Computer Science graduate bringing disciplined file naming, proxy pipelines, codec troubleshooting, and .drp/.dra version control to post-production."
+      meta: "Akure, Nigeria · Nov 2026",
+      description: "Brings disciplined file structure, proxy setup, and version control to post."
     },
     {
-      kicker: "Active Post-Production Track",
+      kicker: "Active Training",
       title: "DaVinci Resolve 20 Certification Track",
-      meta: "Editing in Resolve 21 · End User In Progress",
-      description: "Actively cutting in DaVinci Resolve 21 while completing Blackmagic Design's official DaVinci Resolve 20 curriculum (3,023 pages, 52 lessons, 6 exams — End User in progress)."
+      meta: "6 Exams · 3,023 Pages · 52 Lessons",
+      description: "Daily cutting in Resolve 21 while completing Blackmagic's official Resolve 20 exams."
     }
   ],
 
   roadmap: {
-    summary: "Editing in DaVinci Resolve 21 · Studying 6 Blackmagic Design Resolve 20 Exams (3,023 Pages · 52 Lessons)",
-    examRule: "85%+ Pass Requirement (50 Questions · 60 Minutes per Blackmagic Design Exam)",
+    summary: "Resolve 21 Daily Driver · 6 Official Resolve 20 Exams",
+    examRule: "85% Pass Mark",
     phases: [
-      { id: "all", label: "All 6 Certifications" },
-      { id: "Phase 1", label: "Phase 1: Edit (Wks 1–3)" },
-      { id: "Phase 2", label: "Phase 2: Color (Wks 4–7)" },
-      { id: "Phase 3", label: "Phase 3: Fairlight (Wks 8–10)" },
-      { id: "Phase 4", label: "Phase 4: Fusion VFX (Wks 11–14)" }
+      { id: "all", label: "All (6)" },
+      { id: "Phase 1", label: "Phase 1 · Edit" },
+      { id: "Phase 2", label: "Phase 2 · Color" },
+      { id: "Phase 3", label: "Phase 3 · Fairlight" },
+      { id: "Phase 4", label: "Phase 4 · Fusion" }
     ],
     certifications: [
       {
@@ -561,11 +561,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 1",
         weeks: "Weeks 1–2",
         title: "DaVinci Resolve Certified End User",
-        guide: "The Beginner's Guide to DaVinci Resolve 20",
+        guide: "Beginner's Guide",
         pages: "643 pages",
-        skills: "Cross-page Cut/Edit/Color/Fairlight/Deliver fundamentals, bin architecture, timeline assembly.",
+        skills: "Cross-page fundamentals, bin setup, timeline assembly.",
         status: "in_progress",
-        statusLabel: "In Progress · Phase 1",
+        statusLabel: "In Progress",
         score: ""
       },
       {
@@ -573,11 +573,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 1",
         weeks: "Weeks 2–3",
         title: "DaVinci Resolve Certified Editor",
-        guide: "The Editor's Guide to DaVinci Resolve 20",
+        guide: "Editor's Guide",
         pages: "659 pages",
-        skills: "Multicam syncing, Smart Bins, Take Selector, AI Transcription, IntelliScript & delivery presets.",
+        skills: "Multicam, Smart Bins, AI Transcription, delivery presets.",
         status: "in_progress",
-        statusLabel: "Active · Phase 1",
+        statusLabel: "Active",
         score: ""
       },
       {
@@ -585,11 +585,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 2",
         weeks: "Weeks 4–7",
         title: "DaVinci Resolve Certified Colorist",
-        guide: "The Colorist Guide to DaVinci Resolve 20",
+        guide: "Colorist Guide",
         pages: "496 pages",
-        skills: "ACES/RCM color management, scopes, skin-tone accuracy, Power Windows, ColorSlice & XML conform.",
+        skills: "ACES/RCM, scopes, skin tones, Power Windows, XML conform.",
         status: "upcoming",
-        statusLabel: "Scheduled · Wk 7",
+        statusLabel: "Wk 7",
         score: ""
       },
       {
@@ -597,11 +597,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 3",
         weeks: "Weeks 8–10",
         title: "DaVinci Resolve Certified Fairlight Audio Editor",
-        guide: "The Fairlight Audio Guide to DaVinci Resolve 20",
+        guide: "Fairlight Audio Guide",
         pages: "773 pages",
-        skills: "Dialogue checkerboarding, noise restoration, sidechain ducking, buses/submixes & LUFS loudness.",
+        skills: "Dialogue cleanup, ducking, buses, LUFS loudness.",
         status: "upcoming",
-        statusLabel: "Scheduled · Wk 10",
+        statusLabel: "Wk 10",
         score: ""
       },
       {
@@ -609,11 +609,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 4",
         weeks: "Weeks 11–12",
         title: "DaVinci Resolve Certified Fusion VFX Editor",
-        guide: "The Visual Effects Guide to DaVinci Resolve 20",
+        guide: "Visual Effects Guide",
         pages: "223 pages",
-        skills: "2D node compositing, planar tracking, screen/sign replacements, keying & reusable motion macros.",
+        skills: "2D compositing, planar tracking, keying, motion macros.",
         status: "upcoming",
-        statusLabel: "Scheduled · Wk 12",
+        statusLabel: "Wk 12",
         score: ""
       },
       {
@@ -621,11 +621,11 @@ window.PORTFOLIO_CONFIG = {
         phase: "Phase 4",
         weeks: "Weeks 13–14",
         title: "DaVinci Resolve Certified Advanced Visual Effects",
-        guide: "Advanced Visual Effects in DaVinci Resolve 20 (Studio)",
+        guide: "Advanced VFX Guide (Studio)",
         pages: "229 pages",
-        skills: "3D camera tracking, multi-stage Delta Keyer trees, Magic Mask, 3D particles & USD workflows.",
+        skills: "3D tracking, Delta Keyer, Magic Mask, particles, USD.",
         status: "upcoming",
-        statusLabel: "Scheduled · Wk 14",
+        statusLabel: "Wk 14",
         score: ""
       }
     ]
@@ -635,30 +635,30 @@ window.PORTFOLIO_CONFIG = {
     {
       number: "01",
       title: "Brand & Social Promo Cutting",
-      description: "Clean, rhythmic short-form edits and product reveals crafted in DaVinci Resolve 21 to hold attention in the first three seconds and land cleanly on brand."
+      description: "Rhythmic short-form cuts and product reveals built to hold attention."
     },
     {
       number: "02",
       title: "Media & Proxy Architecture",
-      description: "Disciplined bin hierarchies, proxy media workflows, and clean .drp / .dra / OTIO / FCPXML project handoffs built on a Computer Science degree."
+      description: "Clean bin hierarchies, proxy workflows, and .drp/.dra/OTIO handoffs."
     },
     {
       number: "03",
       title: "Color Balancing & Look Matching",
-      description: "Exposure balancing, mixed-lighting matching across video and photography stills, and clean Color Page grading directly inside DaVinci Resolve."
+      description: "Exposure balancing and mixed-light matching across video and stills."
     },
     {
       number: "04",
       title: "Music Timing & Multi-Ratio Delivery",
-      description: "Musical phrasing and score synchronization with reliable 1080p/4K H.264 MP4 and QuickTime MOV delivery formatted for 16:9, 4:5, and 9:16."
+      description: "Score-synced cuts delivered in 16:9, 4:5, and 9:16 H.264/MOV."
     }
   ],
 
   pipeline: [
-    { label: "Primary NLE", value: "DaVinci Resolve 21 (Edit, Color, Fairlight, Fusion)" },
-    { label: "Project & Proxy Setup", value: "Standardized .drp / .dra Archives + Proxy Media Workflows" },
-    { label: "Delivery & Streaming", value: "1080p / 4K Faststart H.264 MP4 & QuickTime MOV · Cloudflare R2 CDN Ready" },
-    { label: "Certification Track", value: "Blackmagic Design DaVinci Resolve 20 (6 Exams · End User Active)" },
-    { label: "Location & Sessions", value: "Akure, Nigeria (UTC+1 / WAT) · Remote Worldwide" }
+    { label: "NLE", value: "DaVinci Resolve 21" },
+    { label: "Project Handoff", value: ".drp / .dra Archives + Proxies" },
+    { label: "Delivery", value: "1080p / 4K Faststart MP4 & MOV" },
+    { label: "Training Track", value: "6 Resolve 20 Exams (End User Active)" },
+    { label: "Base", value: "Akure, Nigeria (WAT) · Remote" }
   ]
 };

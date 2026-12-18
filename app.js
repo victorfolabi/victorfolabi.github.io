@@ -41,6 +41,13 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  function supportsFineHover() {
+    return !!(
+      window.matchMedia &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    );
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -172,9 +179,7 @@
         return true;
       }
     }
-    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     if (window.innerWidth <= 768) return true;
-    if (coarse && window.innerWidth <= 1024) return true;
     return false;
   }
 
@@ -281,32 +286,21 @@
     var ed = CONFIG.editor;
     var lead = CONFIG.projects[0];
 
-    var mono = qs("#brand-monogram");
-    if (mono) mono.textContent = ed.monogram;
     var bName = qs("#brand-name");
     if (bName) bName.textContent = ed.name;
     if (ed.avatar) {
-      ["#brand-avatar", "#hero-avatar", "#contact-avatar"].forEach(function (sel) {
+      ["#brand-avatar", "#contact-avatar"].forEach(function (sel) {
         var img = qs(sel);
         if (img) img.src = ed.avatar;
       });
     }
-    var heroIdName = qs("#hero-identity-name");
-    if (heroIdName) heroIdName.textContent = ed.name;
-    var heroIdRole = qs("#hero-identity-role");
-    if (heroIdRole) heroIdRole.textContent = "Video Editor · " + ed.location;
     var cEdName = qs("#contact-editor-name");
     if (cEdName) cEdName.textContent = ed.name;
+    var cMeta = qs("#contact-meta-line");
+    if (cMeta) cMeta.textContent = ed.location + " (WAT) · " + ed.responseTime;
 
     var sub = qs("#hero-subtitle");
     if (sub) sub.textContent = ed.subtitle;
-    var toolsLine = qs("#hero-tools-line");
-    if (toolsLine) {
-      toolsLine.innerHTML =
-        '<span class="hero-tools-label">Suite:</span><span>' +
-        ed.software.map(escapeHtml).join(" · ") +
-        "</span>";
-    }
 
     if (lead) {
       var heroThumb = qs("#hero-featured-thumb");
@@ -320,9 +314,9 @@
     }
 
     var locEl = qs("#hero-location");
-    if (locEl) locEl.textContent = ed.location;
+    if (locEl) locEl.textContent = ed.location + " (WAT)";
     var tzEl = qs("#hero-timezone");
-    if (tzEl) tzEl.textContent = ed.timezone;
+    if (tzEl) tzEl.textContent = ed.timezone.replace(/^WAT\s*·\s*/, "");
     var availEl = qs("#hero-availability");
     if (availEl) availEl.textContent = ed.availability;
 
@@ -341,12 +335,6 @@
       var igLink = qs("#contact-instagram-link");
       if (igLink && ed.links.instagram) igLink.href = ed.links.instagram;
     }
-    var cAvail = qs("#contact-availability");
-    if (cAvail) cAvail.textContent = ed.availability;
-    var cResp = qs("#contact-response");
-    if (cResp) cResp.textContent = ed.responseTime;
-    var cTz = qs("#contact-timezone");
-    if (cTz) cTz.textContent = ed.location + " (" + ed.timezone.split(" · ")[0] + ")";
 
     var confirmName = qs("#confirm-editor-name");
     if (confirmName) confirmName.textContent = ed.name;
@@ -435,8 +423,8 @@
     if (noteEl) {
       noteEl.textContent =
         nicheId === "featured"
-          ? "Upcoming original edits & technical breakdowns actively moving through the DaVinci Resolve 20 roadmap."
-          : "Roadmap deliverables queued specifically for the selected niche.";
+          ? "Upcoming cuts on the 14-week Resolve roadmap."
+          : "Queued deliverables for this niche.";
     }
 
     slateGrid.innerHTML = filtered
@@ -517,14 +505,29 @@
 
     if (readout) {
       if (!filtered.length) {
-        readout.textContent = "Roadmap Phase Track · In Production";
+        readout.textContent = "In Production";
       } else if (state.activeNiche === "featured" && !state.showAllCuts && all.length > filtered.length) {
-        readout.textContent = "Showing Top " + filtered.length + " Featured · " + all.length + " Total";
+        readout.textContent = "Showing Top " + filtered.length + " · " + all.length + " Total";
       } else {
-        readout.textContent =
-          filtered.length + (filtered.length === 1 ? " Live Master Cut" : " Live Master Cuts");
+        readout.textContent = "";
       }
     }
+  }
+
+  function resetAllScrubStates() {
+    qsa(".card-media.is-scrubbing").forEach(function (mediaEl) {
+      mediaEl.classList.remove("is-scrubbing");
+      var cv = qs(".card-scrub-canvas", mediaEl);
+      if (cv && cv.getContext) {
+        cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+      }
+      var fl = qs(".scrub-fill", mediaEl);
+      if (fl) fl.style.width = "0%";
+      var ph = qs(".card-scrub-playhead", mediaEl);
+      if (ph) ph.style.left = "0%";
+      var tc = qs(".scrub-live-tc", mediaEl);
+      if (tc) tc.textContent = "00:00:00:00";
+    });
   }
 
   function renderProjects() {
@@ -533,15 +536,16 @@
     if (!container) return;
     var all = CONFIG.projects || [];
     var list = getFilteredProjects();
+    var enableHoverScrub = supportsFineHover();
 
     if (!list.length) {
       var meta = getNicheById(state.activeNiche);
       container.innerHTML =
         '<div class="niche-empty-card">' +
         '<div>' +
-        '<span class="niche-empty-kicker mono">In Production · DaVinci Resolve 20 Roadmap</span>' +
+        '<span class="niche-empty-kicker mono">In Production</span>' +
         '<h3 class="niche-empty-title">' + escapeHtml(meta.emptyTitle || meta.label) + "</h3>" +
-        '<p class="niche-empty-copy">' + escapeHtml(meta.emptySubtitle || "Original portfolio edits for this niche are currently in production.") + "</p>" +
+        '<p class="niche-empty-copy">' + escapeHtml(meta.emptySubtitle || "Original cuts for this niche are currently in production.") + "</p>" +
         "</div>" +
         '<div class="niche-empty-actions">' +
         '<button type="button" class="btn btn-accent" data-switch-niche="featured">View Featured Cut</button>' +
@@ -558,6 +562,8 @@
       var isLead = list.length === 1 || ((p.featured || idx === 0) && idx === 0);
       var fps = parseFloat(p.fps) || 30;
       var totalTc = formatSMPTE(p.durationSec, fps);
+      var resLabel = p.resolution === "1920×1080" ? "1080p" : p.resolution;
+      var hasScrub = enableHoverScrub && !!p.scrubSprite;
 
       html +=
         '<article class="project-card' +
@@ -583,28 +589,28 @@
         '" decoding="async"' +
         (idx === 0 ? ' fetchpriority="high"' : ' loading="lazy"') +
         ' />' +
-        (p.scrubSprite ? '<canvas class="card-scrub-canvas" width="480" height="270" aria-hidden="true"></canvas>' : "") +
+        (hasScrub ? '<canvas class="card-scrub-canvas" width="480" height="270" aria-hidden="true"></canvas>' : "") +
         '<div class="card-media-vignette"></div>' +
         '<div class="card-top-hud mono">' +
         '<span class="hud-tag' +
         (isLead ? " hud-tag-featured" : "") +
         '">' +
-        escapeHtml(isLead ? "Featured Edit · " + p.category : p.category) +
+        escapeHtml(p.category) +
         "</span>" +
         '<span class="hud-tag">' +
-        escapeHtml(p.duration + " · " + p.resolution + " · " + parseInt(p.fps, 10) + "fps") +
+        escapeHtml(p.duration + " · " + resLabel) +
         "</span>" +
         "</div>" +
         '<div class="card-center-play"><span class="play-pill-btn">▶ Watch Cut &amp; Breakdown</span></div>' +
-        (p.scrubSprite ? '<div class="card-scrub-playhead" aria-hidden="true"></div>' : "") +
-        '<div class="card-scrub-hud mono">' +
-        '<div class="scrub-tc-row"><span class="scrub-live-tc">00:00:00:00</span>' +
-        (p.scrubSprite ? '<span class="scrub-hint">HOVER SCRUB · SILENT</span>' : "") +
-        "<span>" +
-        totalTc +
-        "</span></div>" +
-        '<div class="scrub-track"><div class="scrub-fill"></div></div>' +
-        "</div>" +
+        (hasScrub
+          ? '<div class="card-scrub-playhead" aria-hidden="true"></div>' +
+            '<div class="card-scrub-hud mono">' +
+            '<div class="scrub-tc-row"><span class="scrub-live-tc">00:00:00:00</span><span>' +
+            totalTc +
+            "</span></div>" +
+            '<div class="scrub-track"><div class="scrub-fill"></div></div>' +
+            "</div>"
+          : "") +
         "</div>" +
         '<div class="card-body">' +
         "<div>" +
@@ -621,9 +627,6 @@
         "</h2>" +
         '<p class="card-role">' +
         escapeHtml(p.roleDisplay) +
-        "</p>" +
-        '<p class="card-impact">' +
-        escapeHtml(p.impactHeadline) +
         "</p>" +
         '<p class="card-brief-snippet">' +
         escapeHtml(p.brief) +
@@ -645,18 +648,15 @@
 
       html +=
         '<div class="card-footer">' +
-        '<span class="card-specs mono">' +
-        escapeHtml(p.workflowArchive || p.deliverables[0]) +
-        "</span>" +
         '<div class="card-actions-group">' +
-        (p.driveUrl
-          ? '<a class="btn-screen-cut card-external-link" href="' +
-            escapeHtml(p.driveUrl) +
-            '" target="_blank" rel="noopener noreferrer">Open Master in Drive ↗</a>'
-          : "") +
         '<button type="button" class="btn-screen-cut is-primary" data-open-id="' +
         escapeHtml(p.id) +
         '">Watch Cut &amp; Breakdown →</button>' +
+        (p.driveUrl
+          ? '<a class="btn-screen-cut card-external-link" href="' +
+            escapeHtml(p.driveUrl) +
+            '" target="_blank" rel="noopener noreferrer">Drive Master ↗</a>'
+          : "") +
         "</div>" +
         "</div>" +
         "</div>" +
@@ -677,95 +677,105 @@
 
     container.innerHTML = html;
 
-    qsa(".card-media", container).forEach(function (mediaEl) {
-      var fill = qs(".scrub-fill", mediaEl);
-      var liveTc = qs(".scrub-live-tc", mediaEl);
-      var playheadEl = qs(".card-scrub-playhead", mediaEl);
-      var spriteCanvas = qs(".card-scrub-canvas", mediaEl);
-      var spriteCtx = spriteCanvas && spriteCanvas.getContext ? spriteCanvas.getContext("2d") : null;
-      var dur = Number(mediaEl.getAttribute("data-duration")) || 38.97;
-      var fps = Number(mediaEl.getAttribute("data-fps")) || 30;
-      var proj = findProjectById(mediaEl.getAttribute("data-open-id"));
-      var spriteMeta = proj && proj.scrubSprite;
-      var spriteUrl = resolveProjectSpriteUrl(proj);
+    if (enableHoverScrub) {
+      qsa(".card-media", container).forEach(function (mediaEl) {
+        var fill = qs(".scrub-fill", mediaEl);
+        var liveTc = qs(".scrub-live-tc", mediaEl);
+        var playheadEl = qs(".card-scrub-playhead", mediaEl);
+        var spriteCanvas = qs(".card-scrub-canvas", mediaEl);
+        var spriteCtx = spriteCanvas && spriteCanvas.getContext ? spriteCanvas.getContext("2d") : null;
+        if (!spriteCanvas || !spriteCtx) return;
 
-      var lastRatio = null;
-      var spriteImg = null;
-      var spriteLoaded = false;
-      var isHovering = false;
+        var dur = Number(mediaEl.getAttribute("data-duration")) || 38.97;
+        var fps = Number(mediaEl.getAttribute("data-fps")) || 30;
+        var proj = findProjectById(mediaEl.getAttribute("data-open-id"));
+        var spriteMeta = proj && proj.scrubSprite;
+        var spriteUrl = resolveProjectSpriteUrl(proj);
+        if (!spriteMeta || !spriteUrl) return;
 
-      function drawScrubFrame(ratio) {
-        var clamped = Math.max(0, Math.min(1, ratio));
-        var pct = (clamped * 100).toFixed(2) + "%";
-        if (fill) fill.style.width = pct;
-        if (playheadEl) playheadEl.style.left = pct;
-        if (liveTc) liveTc.textContent = formatSMPTE(clamped * dur, fps);
+        var lastRatio = null;
+        var spriteImg = null;
+        var spriteLoaded = false;
+        var isHovering = false;
 
-        if (!spriteCtx || !spriteCanvas || !spriteMeta || !spriteLoaded || !spriteImg || !spriteImg.naturalWidth) {
-          return;
+        function resetScrubState() {
+          isHovering = false;
+          lastRatio = null;
+          mediaEl.classList.remove("is-scrubbing");
+          spriteCtx.clearRect(0, 0, spriteCanvas.width, spriteCanvas.height);
+          if (fill) fill.style.width = "0%";
+          if (playheadEl) playheadEl.style.left = "0%";
+          if (liveTc) liveTc.textContent = "00:00:00:00";
         }
 
-        var cols = spriteMeta.cols || 10;
-        var rows = spriteMeta.rows || 6;
-        var total = spriteMeta.frames || (cols * rows);
-        var tileW = spriteImg.naturalWidth / cols;
-        var tileH = spriteImg.naturalHeight / rows;
-        var frameIdx = Math.min(total - 1, Math.max(0, Math.floor(clamped * total)));
-        var col = frameIdx % cols;
-        var row = Math.floor(frameIdx / cols);
+        function drawScrubFrame(ratio) {
+          var clamped = Math.max(0, Math.min(1, ratio));
+          var pct = (clamped * 100).toFixed(2) + "%";
+          if (fill) fill.style.width = pct;
+          if (playheadEl) playheadEl.style.left = pct;
+          if (liveTc) liveTc.textContent = formatSMPTE(clamped * dur, fps);
 
-        spriteCtx.drawImage(
-          spriteImg,
-          col * tileW,
-          row * tileH,
-          tileW,
-          tileH,
-          0,
-          0,
-          spriteCanvas.width,
-          spriteCanvas.height
-        );
-        mediaEl.classList.add("is-scrubbing");
-      }
-
-      function ensureSpriteLoaded() {
-        if (!spriteUrl || !spriteMeta || spriteLoaded) return;
-        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
-          spriteLoaded = true;
-          return;
-        }
-        spriteImg = loadImage(spriteUrl, function (readyImg) {
-          spriteImg = readyImg;
-          spriteLoaded = true;
-          if (isHovering && lastRatio !== null) {
-            drawScrubFrame(lastRatio);
+          if (!spriteLoaded || !spriteImg || !spriteImg.naturalWidth) {
+            return;
           }
-        });
-        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
-          spriteLoaded = true;
+
+          var cols = spriteMeta.cols || 10;
+          var rows = spriteMeta.rows || 6;
+          var total = spriteMeta.frames || (cols * rows);
+          var tileW = spriteImg.naturalWidth / cols;
+          var tileH = spriteImg.naturalHeight / rows;
+          var frameIdx = Math.min(total - 1, Math.max(0, Math.floor(clamped * total)));
+          var col = frameIdx % cols;
+          var row = Math.floor(frameIdx / cols);
+
+          spriteCtx.drawImage(
+            spriteImg,
+            col * tileW,
+            row * tileH,
+            tileW,
+            tileH,
+            0,
+            0,
+            spriteCanvas.width,
+            spriteCanvas.height
+          );
+          mediaEl.classList.add("is-scrubbing");
         }
-      }
 
-      mediaEl.addEventListener("pointermove", function (e) {
-        if (e.pointerType === "touch") return;
-        var rect = mediaEl.getBoundingClientRect();
-        if (!rect.width) return;
-        isHovering = true;
-        var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        lastRatio = ratio;
-        ensureSpriteLoaded();
-        drawScrubFrame(ratio);
-      });
+        function ensureSpriteLoaded() {
+          if (spriteLoaded) return;
+          if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+            spriteLoaded = true;
+            return;
+          }
+          spriteImg = loadImage(spriteUrl, function (readyImg) {
+            spriteImg = readyImg;
+            spriteLoaded = true;
+            if (isHovering && lastRatio !== null) {
+              drawScrubFrame(lastRatio);
+            }
+          });
+          if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+            spriteLoaded = true;
+          }
+        }
 
-      mediaEl.addEventListener("pointerleave", function () {
-        isHovering = false;
-        lastRatio = null;
-        mediaEl.classList.remove("is-scrubbing");
-        if (fill) fill.style.width = "0%";
-        if (playheadEl) playheadEl.style.left = "0%";
-        if (liveTc) liveTc.textContent = "00:00:00:00";
+        mediaEl.addEventListener("pointermove", function (e) {
+          if (e.pointerType && e.pointerType !== "mouse") return;
+          var rect = mediaEl.getBoundingClientRect();
+          if (!rect.width) return;
+          isHovering = true;
+          var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          lastRatio = ratio;
+          ensureSpriteLoaded();
+          drawScrubFrame(ratio);
+        });
+
+        ["pointerleave", "mouseleave", "pointercancel", "click"].forEach(function (evtName) {
+          mediaEl.addEventListener(evtName, resetScrubState);
+        });
       });
-    });
+    }
 
     renderUpcomingSlate();
   }
@@ -785,13 +795,7 @@
 
     var progEl = qs("#roadmap-progress-readout");
     if (progEl) {
-      progEl.textContent =
-        "Editing in Resolve 21 · " +
-        passedCount +
-        " of " +
-        certs.length +
-        " Resolve 20 Exams Passed · " +
-        rm.examRule;
+      progEl.textContent = passedCount + "/" + certs.length + " Passed · " + rm.examRule;
     }
 
     var pillsWrap = qs("#roadmap-phase-pills");
@@ -848,7 +852,7 @@
             escapeHtml(c.title) +
             "</h3>" +
             '<p class="cert-guide mono">' +
-            escapeHtml(c.guide + " (" + c.pages + ")") +
+            escapeHtml(c.guide + " · " + c.pages) +
             "</p>" +
             '<p class="cert-skills">' +
             escapeHtml(c.skills) +
@@ -2086,9 +2090,12 @@
       var item = state.activeItem;
       closeScreening();
       if (item) {
-        prefillInquiry(item.category, 'Looking for a cut similar in pacing and finish to "' + item.title + '" (' + item.client + ").");
+        var fmt = getNicheById(item.niche).inquiryFormat || item.category;
+        prefillInquiry(fmt, 'Looking for a cut similar in pacing and finish to "' + item.title + '" (' + item.client + ").");
       }
     });
+
+    window.addEventListener("blur", resetAllScrubStates);
 
     var resizeTimer = null;
     function handleViewportResize() {
