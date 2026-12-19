@@ -24,10 +24,31 @@ VIDEO_EXTS = {".mp4", ".mov", ".mxf", ".avi", ".mkv", ".r3d", ".braw", ".m4v"}
 STILL_EXTS = {".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".dng"}
 GRAPHIC_EXTS = {".png", ".svg", ".psd"}
 AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".aac", ".aif", ".aiff", ".flac", ".ogg"}
+MAX_XML_BYTES = 25 * 1024 * 1024  # 25 MB per XML document guard
+
+
+def validate_xml_bytes(raw_bytes: bytes) -> str:
+    if len(raw_bytes) > MAX_XML_BYTES:
+        raise ValueError(f"XML payload exceeds {MAX_XML_BYTES} byte safety limit ({len(raw_bytes)} bytes)")
+    text = raw_bytes.decode("utf-8", errors="replace")
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)\b", text, flags=re.IGNORECASE):
+        raise ValueError("Refusing XML containing DOCTYPE or ENTITY declarations")
+    return text
+
+
+def safe_read_zip_member(zf: zipfile.ZipFile, name: str) -> bytes:
+    info = zf.getinfo(name)
+    if info.file_size > MAX_XML_BYTES:
+        raise ValueError(f"Zip entry {name!r} exceeds {MAX_XML_BYTES} byte safety limit ({info.file_size} bytes)")
+    with zf.open(info, "r") as handle:
+        data = handle.read(MAX_XML_BYTES + 1)
+    if len(data) > MAX_XML_BYTES:
+        raise ValueError(f"Zip entry {name!r} expanded beyond {MAX_XML_BYTES} byte safety limit")
+    return data
 
 
 def parse_resolve_xml(raw_bytes: bytes) -> ET.Element:
-    text = raw_bytes.decode("utf-8", errors="replace")
+    text = validate_xml_bytes(raw_bytes)
     text = re.sub(r"<(/?[A-Za-z0-9_]+)::([A-Za-z0-9_]+)", r"<\1__\2", text)
     return ET.fromstring(text)
 
@@ -147,7 +168,7 @@ def parse_drp(
             if seq_filter and seq_filter not in sf and seq_filter != seq_id:
                 continue
 
-            root = parse_resolve_xml(z.read(sf))
+            root = parse_resolve_xml(safe_read_zip_member(z, sf))
             seq_el = root.find(".//Sm2Sequence")
             base_start = 108000  # Default Resolve 01:00:00:00 @ 30fps
             sm2_tracks = root.findall(".//Sm2TiTrack")
@@ -235,7 +256,7 @@ def parse_drp(
             candidates.sort(key=lambda c: abs(c["duration_sec"] - target_duration_sec))
         chosen = candidates[0]
 
-        proj_root = parse_resolve_xml(z.read("project.xml"))
+        proj_root = parse_resolve_xml(safe_read_zip_member(z, "project.xml"))
         proj_name = proj_root.findtext("ProjectName") or os.path.splitext(os.path.basename(path))[0]
 
         return finalize_timeline(
@@ -328,8 +349,9 @@ def parse_otio(path: str, default_fps: float) -> Dict[str, Any]:
 
 
 def parse_fcpxml(path: str, default_fps: float) -> Dict[str, Any]:
-    tree = ET.parse(path)
-    root = tree.getroot()
+    with open(path, "rb") as f:
+        raw = f.read(MAX_XML_BYTES + 1)
+    root = parse_resolve_xml(raw)
     project = root.find(".//project")
     seq = root.find(".//sequence")
     seq_name = (project.attrib.get("name") if project is not None else None) or os.path.splitext(os.path.basename(path))[0]

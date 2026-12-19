@@ -4,16 +4,18 @@
       "allowed": {
         "origins": [
           "https://victorfolabi.pages.dev",
-          "https://victorfolabi.github.io",
-          "http://localhost:8765",
-          "http://localhost:8767"
+          "https://victorfolabi.github.io"
         ],
         "methods": [
           "GET",
           "HEAD"
         ],
         "headers": [
-          "*"
+          "Range",
+          "If-Range",
+          "If-None-Match",
+          "If-Modified-Since",
+          "Origin"
         ]
       },
       "exposeHeaders": [
