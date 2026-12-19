@@ -3,27 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <script>
-    (function () {
-      var ua = navigator.userAgent || "";
-      var hasMobileToken = /iPhone|iPod|Android|Mobile|IEMobile|Opera Mini/i.test(ua);
-      var hasDesktopOS = /Macintosh|Mac OS X|Windows NT|X11|CrOS/i.test(ua);
-      var isCriOSDesktop = /CriOS\//i.test(ua) && !hasMobileToken;
-      var isTouch =
-        (navigator.maxTouchPoints && navigator.maxTouchPoints > 1) ||
-        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-      var shortSide = Math.min(window.screen.width || 9999, window.screen.height || 9999);
-      if ((isCriOSDesktop || (hasDesktopOS && !hasMobileToken)) && isTouch && shortSide <= 520) {
-        var vp = document.getElementById("viewport-meta");
-        var curW = window.innerWidth || shortSide;
-        var scale = Math.max(0.25, Math.min(1, curW / 1040)).toFixed(3);
-        if (vp) {
-          vp.setAttribute("content", "width=1040, initial-scale=" + scale + ", viewport-fit=cover");
-        }
-        document.documentElement.classList.add("is-requested-desktop");
-      }
-    })();
-  </script>
+  <script src="./viewport.js"></script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -75,22 +55,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    rel="preload"
-    as="style"
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-  />
-  <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
-    media="print"
-    onload="this.media='all'"
   />
-  <noscript>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-  </noscript>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="portfolio-app" data-theme="dark">
@@ -665,7 +632,7 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
-  <script src="./projects.js"></script>
-  <script src="./app.js"></script>
+  <script defer src="./projects.js"></script>
+  <script defer src="./app.js"></script>
 </body>
 </html>

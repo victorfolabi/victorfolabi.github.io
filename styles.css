@@ -96,6 +96,12 @@ body.portfolio-app.modal-open {
   background-repeat: repeat;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .film-grain-overlay {
+    display: none;
+  }
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -836,12 +842,6 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.card-specs {
-  font-size: 12px;
-  color: var(--text-muted);
-  min-width: 0;
 }
 
 .btn-screen-cut {
@@ -2028,6 +2028,7 @@ a {
   background: var(--playhead);
   pointer-events: none;
   z-index: 4;
+  will-change: transform;
 }
 
 .nle-playhead::before {
