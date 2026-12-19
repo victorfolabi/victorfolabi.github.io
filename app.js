@@ -1466,14 +1466,11 @@
       })
       .join("");
 
-    var hudDrive = qs("#hud-drive-link");
     var dosDrive = qs("#dossier-drive-link");
     var safeDriveUrl = safeUrl(item.driveUrl, false);
     if (safeDriveUrl) {
-      if (hudDrive) { hudDrive.href = safeDriveUrl; hudDrive.hidden = false; }
       if (dosDrive) { dosDrive.href = safeDriveUrl; dosDrive.hidden = false; }
     } else {
-      if (hudDrive) hudDrive.hidden = true;
       if (dosDrive) dosDrive.hidden = true;
     }
 
@@ -1556,6 +1553,12 @@
     monCache.compareVisible = next;
   }
 
+  function syncNativeVideoControls() {
+    var vid = getActiveVideoEl();
+    if (!vid) return;
+    vid.controls = state.playerMode === "video" || !state.compareGrade;
+  }
+
   function setPlayerMode(mode) {
     var item = state.activeItem;
     if (!item) return;
@@ -1595,7 +1598,7 @@
       } else {
         var videoEl = ensureVideoElement(item, videoSource);
         if (videoEl) {
-          videoEl.controls = true;
+          syncNativeVideoControls();
           if (videoEl.readyState >= 1 && Math.abs(videoEl.currentTime - state.currentTime) > 0.08) {
             try { videoEl.currentTime = state.currentTime; } catch (_) {}
           }
@@ -1651,7 +1654,7 @@
         canvasEl.hidden = true;
         embedWrap.hidden = false;
         if (breakdownVideo) {
-          breakdownVideo.controls = true;
+          syncNativeVideoControls();
           if (breakdownVideo.readyState >= 1 && Math.abs(breakdownVideo.currentTime - state.currentTime) > 0.08) {
             try { breakdownVideo.currentTime = state.currentTime; } catch (_) {}
           }
@@ -1727,7 +1730,6 @@
     resetTimelineDiff();
     resetMonitorFrameState();
     syncAspectGuideOverlay();
-    if (monCache.frame) monCache.frame.classList.remove("is-paused");
 
     if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === "function") {
       state.lastFocusedEl.focus();
@@ -1779,10 +1781,6 @@
     if (btn) {
       btn.textContent = state.isPlaying ? "Pause" : "Play";
       btn.classList.toggle("is-active", state.isPlaying);
-    }
-    ensureMonitorDomCache();
-    if (monCache.frame) {
-      monCache.frame.classList.toggle("is-paused", !!state.activeItem && !state.isPlaying);
     }
     if (!state.isPlaying) {
       var bars = tlCache.vuBars.length ? tlCache.vuBars : qsa(".vu-bar");
@@ -2160,6 +2158,7 @@
     if (!state.compareGrade) {
       syncCompareLayerVisibility(false);
     }
+    syncNativeVideoControls();
     drawMonitorFrame(true);
   }
 
@@ -2319,6 +2318,15 @@
             ? "Switched to 720p Fast stream"
             : "Switched to 1080p HD stream"
         );
+      });
+    }
+
+    var embedWrapEl = qs("#monitor-embed-wrap");
+    if (embedWrapEl) {
+      embedWrapEl.addEventListener("click", function () {
+        if (state.playerMode === "canvas" && state.compareGrade) {
+          togglePlay();
+        }
       });
     }
 
