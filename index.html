@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <script src="./viewport.js"></script>
+  <script src="./viewport.js?v=20261219c"></script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -58,7 +58,7 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261219c" />
 </head>
 <body class="portfolio-app" data-theme="dark">
   <div class="film-grain-overlay" aria-hidden="true"></div>
@@ -468,8 +468,13 @@
       <div class="screening-body">
         <div class="screening-stage-col">
           <div class="monitor-frame" id="monitor-frame">
-            <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540"></canvas>
-            <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540" hidden aria-hidden="true"></canvas>
+            <div class="monitor-video-stage">
+              <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
+              <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540" hidden></canvas>
+              <div class="monitor-log-clip" id="monitor-log-clip" hidden aria-hidden="true">
+                <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540"></canvas>
+              </div>
+            </div>
             <div class="monitor-guide-overlay" id="monitor-guide-overlay" hidden aria-hidden="true">
               <div class="monitor-guide-239">
                 <div class="guide-matte-top"></div>
@@ -489,38 +494,6 @@
               <span class="monitor-pill monitor-pill-log mono">FLAT / LOG</span>
               <span class="monitor-pill monitor-pill-grade mono">FINAL GRADE</span>
             </div>
-            <button
-              type="button"
-              class="monitor-center-play"
-              id="monitor-center-play"
-              aria-label="Play video"
-              hidden
-            >
-              <span class="monitor-center-play-icon" aria-hidden="true">▶</span>
-            </button>
-            <div class="monitor-player-controls" id="monitor-player-controls" hidden>
-              <button type="button" class="mpc-btn" id="monitor-ctrl-play" aria-label="Pause video" title="Play / Pause (Space / K)">
-                ⏸
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="1000"
-                value="0"
-                step="1"
-                class="mpc-scrub"
-                id="monitor-scrub-range"
-                aria-label="Seek video timeline"
-              />
-              <span class="mpc-time mono" id="monitor-overlay-time">00:00 / 00:39</span>
-              <button type="button" class="mpc-btn" id="monitor-ctrl-mute" aria-label="Mute audio" aria-pressed="false" title="Mute / Unmute (M)">
-                🔊
-              </button>
-              <button type="button" class="mpc-btn" id="monitor-ctrl-fs" aria-label="Toggle fullscreen" title="Fullscreen (F)">
-                ⛶
-              </button>
-            </div>
-            <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
             <div class="monitor-buffer-overlay mono" id="monitor-buffer-overlay" hidden>
               <span class="buffer-spinner" aria-hidden="true"></span>
               <span id="monitor-buffer-text">Loading video stream…</span>
@@ -677,7 +650,7 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
-  <script defer src="./projects.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./projects.js?v=20261219c"></script>
+  <script defer src="./app.js?v=20261219c"></script>
 </body>
 </html>

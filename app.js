@@ -25,10 +25,7 @@
     lastFocusedEl: null,
     lastInquirySummary: "",
     videoQuality: null,
-    videoFallbackAttempted: false,
-    isMuted: false,
-    controlsHideTimer: null,
-    isOverlayScrubbing: false
+    videoFallbackAttempted: false
   };
 
   var tlCache = {
@@ -75,26 +72,19 @@
 
   var monCache = {
     frame: null,
+    embedWrap: null,
     canvas: null,
     ctx: null,
+    logClip: null,
     logCanvas: null,
     logCtx: null,
     compareHud: null,
     splitLine: null,
     guideOverlay: null,
-    centerPlayBtn: null,
-    controlsBar: null,
-    ctrlPlayBtn: null,
-    scrubRange: null,
-    overlayTimeEl: null,
-    ctrlMuteBtn: null,
-    ctrlFsBtn: null,
     compareVisible: false,
     lastWipePercent: -1,
     lastVideoTime: -1,
     logSynced: false,
-    lastOverlayTimeText: "",
-    lastScrubVal: -1,
     lastQueryItem: null,
     lastQueryTime: -1,
     lastTlState: null,
@@ -105,12 +95,14 @@
 
   function ensureMonitorDomCache() {
     if (!monCache.frame) monCache.frame = qs("#monitor-frame");
+    if (!monCache.embedWrap) monCache.embedWrap = qs("#monitor-embed-wrap");
     if (!monCache.canvas) {
       monCache.canvas = qs("#monitor-canvas");
       monCache.ctx = monCache.canvas && monCache.canvas.getContext
         ? monCache.canvas.getContext("2d", { alpha: false })
         : null;
     }
+    if (!monCache.logClip) monCache.logClip = qs("#monitor-log-clip");
     if (!monCache.logCanvas) {
       monCache.logCanvas = qs("#monitor-canvas-log");
       monCache.logCtx = monCache.logCanvas && monCache.logCanvas.getContext
@@ -120,21 +112,12 @@
     if (!monCache.compareHud) monCache.compareHud = qs("#monitor-compare-hud");
     if (!monCache.splitLine) monCache.splitLine = qs("#monitor-split-line");
     if (!monCache.guideOverlay) monCache.guideOverlay = qs("#monitor-guide-overlay");
-    if (!monCache.centerPlayBtn) monCache.centerPlayBtn = qs("#monitor-center-play");
-    if (!monCache.controlsBar) monCache.controlsBar = qs("#monitor-player-controls");
-    if (!monCache.ctrlPlayBtn) monCache.ctrlPlayBtn = qs("#monitor-ctrl-play");
-    if (!monCache.scrubRange) monCache.scrubRange = qs("#monitor-scrub-range");
-    if (!monCache.overlayTimeEl) monCache.overlayTimeEl = qs("#monitor-overlay-time");
-    if (!monCache.ctrlMuteBtn) monCache.ctrlMuteBtn = qs("#monitor-ctrl-mute");
-    if (!monCache.ctrlFsBtn) monCache.ctrlFsBtn = qs("#monitor-ctrl-fs");
   }
 
   function resetMonitorFrameState() {
     monCache.lastVideoTime = -1;
     monCache.logSynced = false;
     monCache.lastWipePercent = -1;
-    monCache.lastOverlayTimeText = "";
-    monCache.lastScrubVal = -1;
     monCache.lastQueryItem = null;
     monCache.lastQueryTime = -1;
     monCache.lastTlState = null;
@@ -1133,7 +1116,9 @@
 
     ["loadstart", "waiting", "stalled"].forEach(function (evtName) {
       videoEl.addEventListener(evtName, function () {
-        if (state.activeItem !== item || state.playerMode !== "video") return;
+        if (state.activeItem !== item) return;
+        ensureMonitorDomCache();
+        if (monCache.embedWrap && monCache.embedWrap.hidden) return;
         setBufferOverlay(true, evtName === "waiting" ? "Buffering stream…" : "Connecting stream…");
       });
     });
@@ -1142,6 +1127,9 @@
       videoEl.addEventListener(evtName, function () {
         if (state.activeItem !== item) return;
         setBufferOverlay(false);
+        if (state.playerMode === "canvas" && state.compareGrade) {
+          drawMonitorFrame(true);
+        }
       });
     });
 
@@ -1157,12 +1145,15 @@
     });
 
     videoEl.addEventListener("timeupdate", function () {
-      if (state.playerMode !== "video" || state.activeItem !== item || videoEl.seeking) return;
+      if (state.activeItem !== item || videoEl.seeking) return;
       state.currentTime = videoEl.currentTime;
       if (videoEl.duration && !isNaN(videoEl.duration)) {
         state.durationSec = videoEl.duration;
       }
       syncTimelineUI();
+      if (state.playerMode === "canvas" && state.compareGrade) {
+        drawMonitorFrame(false);
+      }
     });
 
     videoEl.addEventListener("play", function () {
@@ -1171,27 +1162,30 @@
       syncPlayButtonUI();
       if (state.playerMode === "video") {
         startVideoSyncLoop();
+      } else {
+        startMonitorLoop();
       }
     });
 
     videoEl.addEventListener("pause", function () {
       if (state.activeItem !== item) return;
       setBufferOverlay(false);
-      if (state.playerMode === "video") {
-        state.isPlaying = false;
-        syncPlayButtonUI();
-        if (state.videoSyncRafId !== null) {
-          cancelAnimationFrame(state.videoSyncRafId);
-          state.videoSyncRafId = null;
-        }
-        syncTimelineUI();
+      state.isPlaying = false;
+      syncPlayButtonUI();
+      stopAllLoops();
+      syncTimelineUI();
+      if (state.playerMode === "canvas" && state.compareGrade) {
+        drawMonitorFrame(true);
       }
     });
 
     videoEl.addEventListener("seeked", function () {
       if (state.activeItem !== item) return;
+      state.currentTime = videoEl.currentTime;
+      syncTimelineUI();
       if (state.playerMode === "canvas") {
-        drawMonitorFrame();
+        monCache.lastVideoTime = -1;
+        drawMonitorFrame(true);
       }
     });
 
@@ -1202,20 +1196,21 @@
         state.videoFallbackAttempted = true;
         state.videoQuality = "mobile";
         showToast("Switched to 720p Fast stream for smoother playback");
-        setPlayerMode("video");
+        setPlayerMode(state.playerMode);
         return;
       }
       state.isPlaying = false;
       syncPlayButtonUI();
-      showToast("Direct playback unavailable — try Open Master in Drive or NLE Breakdown");
+      showToast("Direct playback unavailable — try Open Master in Drive");
     });
 
     videoEl.addEventListener("ended", function () {
       if (state.activeItem !== item) return;
       setBufferOverlay(false);
       state.isPlaying = false;
-      stopAllLoops();
       syncPlayButtonUI();
+      stopAllLoops();
+      syncTimelineUI();
     });
 
     try { videoEl.load(); } catch (_) {}
@@ -1541,11 +1536,8 @@
   function syncWipePosition(force) {
     ensureMonitorDomCache();
     if (!force && state.wipePercent === monCache.lastWipePercent) return;
-    var rightClip = (100 - state.wipePercent) + "%";
-    var clipVal = "inset(0 " + rightClip + " 0 0)";
-    if (monCache.logCanvas) {
-      monCache.logCanvas.style.webkitClipPath = clipVal;
-      monCache.logCanvas.style.clipPath = clipVal;
+    if (monCache.logClip) {
+      monCache.logClip.style.setProperty("--wipe-right", (100 - state.wipePercent) + "%");
     }
     if (monCache.splitLine) {
       monCache.splitLine.style.left = state.wipePercent + "%";
@@ -1557,95 +1549,10 @@
     var next = !!active;
     if (next === monCache.compareVisible) return;
     ensureMonitorDomCache();
-    if (monCache.logCanvas) monCache.logCanvas.hidden = !next;
+    if (monCache.logClip) monCache.logClip.hidden = !next;
     if (monCache.compareHud) monCache.compareHud.hidden = !next;
     if (monCache.frame) monCache.frame.classList.toggle("is-comparing", next);
     monCache.compareVisible = next;
-  }
-
-  function formatMinSec(totalSec) {
-    var s = Math.max(0, Math.floor(totalSec || 0));
-    var mins = Math.floor(s / 60);
-    var secs = s % 60;
-    return pad2(mins) + ":" + pad2(secs);
-  }
-
-  function revealMonitorControls(keepOpen) {
-    ensureMonitorDomCache();
-    if (!monCache.frame || state.playerMode !== "canvas") return;
-    if (state.controlsHideTimer) {
-      clearTimeout(state.controlsHideTimer);
-      state.controlsHideTimer = null;
-    }
-    monCache.frame.classList.add("is-controls-visible");
-    if (!keepOpen && state.isPlaying) {
-      state.controlsHideTimer = setTimeout(function () {
-        state.controlsHideTimer = null;
-        if (monCache.frame && state.isPlaying && !state.isOverlayScrubbing) {
-          monCache.frame.classList.remove("is-controls-visible");
-        }
-      }, 2800);
-    }
-  }
-
-  function syncMonitorOverlayControls() {
-    ensureMonitorDomCache();
-    var active = !!state.activeItem && state.playerMode === "canvas";
-    if (monCache.controlsBar) monCache.controlsBar.hidden = !active;
-    if (monCache.centerPlayBtn) monCache.centerPlayBtn.hidden = !active;
-    if (monCache.frame) {
-      monCache.frame.classList.toggle("is-breakdown-viewer", active);
-      monCache.frame.classList.toggle("is-paused", active && !state.isPlaying);
-      if (!active) {
-        monCache.frame.classList.remove("is-controls-visible");
-      }
-    }
-    if (!active && state.controlsHideTimer) {
-      clearTimeout(state.controlsHideTimer);
-      state.controlsHideTimer = null;
-    }
-  }
-
-  function syncMuteUI() {
-    ensureMonitorDomCache();
-    var vid = getActiveVideoEl();
-    if (vid) vid.muted = !!state.isMuted;
-    if (monCache.ctrlMuteBtn) {
-      monCache.ctrlMuteBtn.textContent = state.isMuted ? "🔇" : "🔊";
-      monCache.ctrlMuteBtn.setAttribute("aria-label", state.isMuted ? "Unmute audio" : "Mute audio");
-      monCache.ctrlMuteBtn.setAttribute("aria-pressed", state.isMuted ? "true" : "false");
-    }
-  }
-
-  function toggleMute() {
-    if (!state.activeItem) return;
-    state.isMuted = !state.isMuted;
-    syncMuteUI();
-    revealMonitorControls(!state.isPlaying);
-  }
-
-  function toggleFullscreen() {
-    ensureMonitorDomCache();
-    var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-    if (fsEl) {
-      var exitFn = document.exitFullscreen || document.webkitExitFullscreen;
-      if (exitFn) exitFn.call(document);
-      return;
-    }
-    var frame = monCache.frame;
-    if (frame && frame.requestFullscreen) {
-      var p = frame.requestFullscreen();
-      if (p && typeof p.catch === "function") p.catch(function () {});
-      return;
-    }
-    if (frame && frame.webkitRequestFullscreen) {
-      frame.webkitRequestFullscreen();
-      return;
-    }
-    var vid = getActiveVideoEl();
-    if (vid && typeof vid.webkitEnterFullscreen === "function") {
-      try { vid.webkitEnterFullscreen(); } catch (_) {}
-    }
   }
 
   function setPlayerMode(mode) {
@@ -1654,9 +1561,10 @@
 
     stopAllLoops();
     resetMonitorFrameState();
+    ensureMonitorDomCache();
     var dialog = qs("#screening-dialog");
-    var embedWrap = qs("#monitor-embed-wrap");
-    var canvasEl = qs("#monitor-canvas");
+    var embedWrap = monCache.embedWrap || qs("#monitor-embed-wrap");
+    var canvasEl = monCache.canvas || qs("#monitor-canvas");
     var wipeRange = qs("#monitor-wipe-range");
     var canvasTools = qs("#canvas-hud-tools");
     var hudStrip = qs("#monitor-hud-strip");
@@ -1675,8 +1583,6 @@
       wipeRange.hidden = true;
       syncCompareLayerVisibility(false);
       syncAspectGuideOverlay();
-      syncMonitorOverlayControls();
-      embedWrap.classList.remove("is-canvas-backing");
       embedWrap.hidden = false;
       hudStrip.hidden = false;
 
@@ -1691,7 +1597,6 @@
         var videoEl = ensureVideoElement(item, videoSource);
         if (videoEl) {
           videoEl.controls = true;
-          videoEl.muted = !!state.isMuted;
           if (videoEl.readyState >= 1 && Math.abs(videoEl.currentTime - state.currentTime) > 0.08) {
             try { videoEl.currentTime = state.currentTime; } catch (_) {}
           }
@@ -1728,26 +1633,7 @@
         state.currentTime = 0;
       }
 
-      canvasEl.hidden = false;
       hudStrip.hidden = false;
-
-      if (videoSource && videoSource.type === "video") {
-        var backingVideo = ensureVideoElement(item, videoSource);
-        embedWrap.classList.add("is-canvas-backing");
-        embedWrap.hidden = false;
-        if (backingVideo) {
-          backingVideo.controls = false;
-          backingVideo.muted = !!state.isMuted;
-          if (backingVideo.readyState >= 1 && Math.abs(backingVideo.currentTime - state.currentTime) > 0.08) {
-            try { backingVideo.currentTime = state.currentTime; } catch (_) {}
-          }
-          var bp = backingVideo.play();
-          if (bp && typeof bp.catch === "function") bp.catch(function () {});
-        }
-      } else {
-        embedWrap.classList.remove("is-canvas-backing");
-        embedWrap.hidden = true;
-      }
 
       qsa(".guide-btn, #toggle-grade-btn", canvasTools).forEach(function (el) { el.hidden = false; });
       var gradeBtn = qs("#toggle-grade-btn");
@@ -1763,16 +1649,53 @@
       });
       syncAspectGuideOverlay();
 
-      state.isPlaying = true;
-      syncMuteUI();
-      syncMonitorOverlayControls();
-      syncPlayButtonUI();
-      revealMonitorControls(false);
+      if (videoSource && videoSource.type === "video") {
+        var breakdownVideo = ensureVideoElement(item, videoSource);
+        canvasEl.hidden = true;
+        embedWrap.hidden = false;
+        if (breakdownVideo) {
+          breakdownVideo.controls = true;
+          if (breakdownVideo.readyState >= 1 && Math.abs(breakdownVideo.currentTime - state.currentTime) > 0.08) {
+            try { breakdownVideo.currentTime = state.currentTime; } catch (_) {}
+          }
+          var bp = breakdownVideo.play();
+          if (bp && typeof bp.then === "function") {
+            bp.then(function () {
+              if (state.playerMode === "canvas") {
+                setBufferOverlay(false);
+                state.isPlaying = true;
+                syncPlayButtonUI();
+                startMonitorLoop();
+              }
+            }).catch(function () {
+              if (state.playerMode === "canvas") {
+                setBufferOverlay(false);
+                state.isPlaying = false;
+                syncPlayButtonUI();
+                if (state.compareGrade) drawMonitorFrame(true);
+              }
+            });
+          } else {
+            state.isPlaying = !breakdownVideo.paused;
+            syncPlayButtonUI();
+            if (state.isPlaying) startMonitorLoop();
+          }
+        }
+      } else {
+        embedWrap.hidden = true;
+        canvasEl.hidden = false;
+        state.isPlaying = true;
+        syncPlayButtonUI();
+        startMonitorLoop();
+      }
+
       syncTimelineUI();
       if (typeof requestAnimationFrame === "function") {
         requestAnimationFrame(syncTimelineUI);
       }
-      startMonitorLoop();
+      if (state.compareGrade) {
+        drawMonitorFrame(true);
+      }
     }
   }
 
@@ -1790,10 +1713,9 @@
         vid.load();
       } catch (_) {}
     }
-    var embedWrap = qs("#monitor-embed-wrap");
-    if (embedWrap) {
-      embedWrap.innerHTML = "";
-      embedWrap.classList.remove("is-canvas-backing");
+    ensureMonitorDomCache();
+    if (monCache.embedWrap) {
+      monCache.embedWrap.innerHTML = "";
     }
     var qBtn = qs("#quality-toggle-btn");
     if (qBtn) qBtn.hidden = true;
@@ -1808,7 +1730,7 @@
     resetTimelineDiff();
     resetMonitorFrameState();
     syncAspectGuideOverlay();
-    syncMonitorOverlayControls();
+    if (monCache.frame) monCache.frame.classList.remove("is-paused");
 
     if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === "function") {
       state.lastFocusedEl.focus();
@@ -1862,17 +1784,8 @@
       btn.classList.toggle("is-active", state.isPlaying);
     }
     ensureMonitorDomCache();
-    if (monCache.ctrlPlayBtn) {
-      monCache.ctrlPlayBtn.textContent = state.isPlaying ? "⏸" : "▶";
-      monCache.ctrlPlayBtn.setAttribute("aria-label", state.isPlaying ? "Pause video" : "Play video");
-    }
-    if (monCache.frame && state.playerMode === "canvas") {
-      monCache.frame.classList.toggle("is-paused", !state.isPlaying);
-      if (!state.isPlaying) {
-        revealMonitorControls(true);
-      } else {
-        revealMonitorControls(false);
-      }
+    if (monCache.frame) {
+      monCache.frame.classList.toggle("is-paused", !!state.activeItem && !state.isPlaying);
     }
     if (!state.isPlaying) {
       var bars = tlCache.vuBars.length ? tlCache.vuBars : qsa(".vu-bar");
@@ -1898,22 +1811,6 @@
 
     if (state.playerMode !== "canvas") {
       return;
-    }
-
-    ensureMonitorDomCache();
-    if (monCache.scrubRange && !state.isOverlayScrubbing) {
-      var scrubVal = Math.round(pct * 1000);
-      if (scrubVal !== monCache.lastScrubVal) {
-        monCache.scrubRange.value = String(scrubVal);
-        monCache.lastScrubVal = scrubVal;
-      }
-    }
-    if (monCache.overlayTimeEl) {
-      var mmssText = formatMinSec(state.currentTime) + " / " + formatMinSec(dur);
-      if (mmssText !== monCache.lastOverlayTimeText) {
-        monCache.overlayTimeEl.textContent = mmssText;
-        monCache.lastOverlayTimeText = mmssText;
-      }
     }
 
     var tracksWrap = tlCache.tracksWrap || (tlCache.tracksWrap = qs("#nle-tracks-wrap"));
@@ -2038,118 +1935,137 @@
       var dt = Math.min(0.1, (now - state.lastFrameTs) / 1000);
       state.lastFrameTs = now;
       if (state.isPlaying) {
+        ensureMonitorDomCache();
         var vid = getActiveVideoEl();
-        if (vid && !vid.paused && !vid.ended && !vid.seeking && vid.readyState >= 2) {
-          state.currentTime = vid.currentTime;
-        } else if (!vid || vid.paused || vid.ended || !vid.seeking) {
+        var usingLiveVideo = !!(vid && monCache.embedWrap && !monCache.embedWrap.hidden);
+        if (usingLiveVideo) {
+          if (!vid.paused && !vid.ended && !vid.seeking && vid.readyState >= 2) {
+            state.currentTime = vid.currentTime;
+          }
+          syncTimelineUI();
+          if (state.compareGrade) {
+            drawMonitorFrame(false);
+          }
+        } else {
           state.currentTime += dt;
           if (state.currentTime >= state.durationSec) state.currentTime = 0;
+          syncTimelineUI();
+          drawMonitorFrame(false);
         }
-        syncTimelineUI();
-        drawMonitorFrame();
       }
       if (state.isPlaying) state.rafId = requestAnimationFrame(tick);
       else state.rafId = null;
     }
 
-    drawMonitorFrame();
+    if (state.compareGrade || (monCache.canvas && !monCache.canvas.hidden)) {
+      drawMonitorFrame(true);
+    }
     if (state.isPlaying) state.rafId = requestAnimationFrame(tick);
   }
 
   function drawMonitorFrame(force) {
     ensureMonitorDomCache();
-    var canvas = monCache.canvas;
-    var ctx = monCache.ctx;
     var item = state.activeItem;
-    if (!canvas || !ctx || !item || canvas.hidden || state.playerMode !== "canvas") return;
+    if (!item || state.playerMode !== "canvas") return;
 
     var vid = getActiveVideoEl();
-    var canDrawLiveVideo =
-      vid &&
-      vid.readyState >= 2 &&
-      !vid.seeking &&
-      vid.videoWidth > 0 &&
-      vid.videoHeight > 0;
+    var usingLiveVideo = !!(vid && monCache.embedWrap && !monCache.embedWrap.hidden);
 
-    if (
-      canDrawLiveVideo &&
-      !force &&
-      vid.currentTime === monCache.lastVideoTime &&
-      (!state.compareGrade || monCache.logSynced)
-    ) {
+    // Fast path: live native <video> element drives Breakdown directly
+    if (usingLiveVideo) {
+      if (!state.compareGrade) {
+        monCache.logSynced = false;
+        syncCompareLayerVisibility(false);
+        return;
+      }
+      var canDrawLive =
+        vid.readyState >= 2 &&
+        !vid.seeking &&
+        vid.videoWidth > 0 &&
+        vid.videoHeight > 0;
+      if (!canDrawLive) return;
+      if (!force && vid.currentTime === monCache.lastVideoTime && monCache.logSynced) {
+        return;
+      }
+      var logCanvas = monCache.logCanvas;
+      var logCtx = monCache.logCtx;
+      if (logCanvas && logCtx) {
+        var lW = logCanvas.width;
+        var lH = logCanvas.height;
+        try {
+          logCtx.fillStyle = "#060608";
+          logCtx.fillRect(0, 0, lW, lH);
+          var lvScale = Math.min(lW / vid.videoWidth, lH / vid.videoHeight);
+          var lvw = vid.videoWidth * lvScale;
+          var lvh = vid.videoHeight * lvScale;
+          logCtx.drawImage(vid, (lW - lvw) / 2, (lH - lvh) / 2, lvw, lvh);
+          monCache.lastVideoTime = vid.currentTime;
+          monCache.logSynced = true;
+          syncWipePosition(true);
+          syncCompareLayerVisibility(true);
+        } catch (_) {
+          monCache.logSynced = false;
+          syncCompareLayerVisibility(false);
+        }
+      }
       return;
     }
 
+    // Fallback path: still-only projects (no MP4)
+    var canvas = monCache.canvas;
+    var ctx = monCache.ctx;
+    if (!canvas || !ctx || canvas.hidden) return;
+
     var W = canvas.width;
     var H = canvas.height;
-
     var tlState = getTimelineClipsAtTime(item, state.currentTime);
     var activeClip = tlState.visual;
     var info = getActiveMarkerInfo(item, state.currentTime);
 
-    var img = null;
-    if (!canDrawLiveVideo) {
-      var src = item.poster;
-      if (
-        item.secondaryStills &&
-        item.secondaryStills.length &&
-        activeClip &&
-        typeof activeClip.stillIndex === "number"
-      ) {
-        src = item.secondaryStills[activeClip.stillIndex % item.secondaryStills.length];
-      } else if (
-        item.secondaryStills &&
-        item.secondaryStills.length &&
-        info.marker &&
-        typeof info.marker.stillIndex === "number"
-      ) {
-        src = item.secondaryStills[info.marker.stillIndex % item.secondaryStills.length];
-      }
+    var src = item.poster;
+    if (
+      item.secondaryStills &&
+      item.secondaryStills.length &&
+      activeClip &&
+      typeof activeClip.stillIndex === "number"
+    ) {
+      src = item.secondaryStills[activeClip.stillIndex % item.secondaryStills.length];
+    } else if (
+      item.secondaryStills &&
+      item.secondaryStills.length &&
+      info.marker &&
+      typeof info.marker.stillIndex === "number"
+    ) {
+      src = item.secondaryStills[info.marker.stillIndex % item.secondaryStills.length];
+    }
 
-      img = loadImage(src, function () {
-        if (state.playerMode === "canvas") drawMonitorFrame(true);
-      });
+    var img = loadImage(src, function () {
+      if (state.playerMode === "canvas") drawMonitorFrame(true);
+    });
 
-      if (!img || !img.complete || img.naturalWidth === 0) {
-        ctx.fillStyle = "#060608";
-        ctx.fillRect(0, 0, W, H);
-        monCache.logSynced = false;
-        syncCompareLayerVisibility(false);
-        ctx.fillStyle = "#a6a198";
-        ctx.font = '500 14px "JetBrains Mono", monospace';
-        ctx.fillText("LOADING MASTER FRAME...", 28, H / 2);
-        return;
-      }
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      ctx.fillStyle = "#060608";
+      ctx.fillRect(0, 0, W, H);
+      monCache.logSynced = false;
+      syncCompareLayerVisibility(false);
+      ctx.fillStyle = "#a6a198";
+      ctx.font = '500 14px "JetBrains Mono", monospace';
+      ctx.fillText("LOADING MASTER FRAME...", 28, H / 2);
+      return;
     }
 
     ctx.fillStyle = "#060608";
     ctx.fillRect(0, 0, W, H);
 
-    var drewSource = false;
-    if (canDrawLiveVideo) {
-      try {
-        var vScale = Math.min(W / vid.videoWidth, H / vid.videoHeight);
-        var vw = vid.videoWidth * vScale;
-        var vh = vid.videoHeight * vScale;
-        ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
-        drewSource = true;
-        monCache.lastVideoTime = vid.currentTime;
-      } catch (err) {
-        drewSource = false;
-      }
-    } else if (img) {
-      var iScale = Math.min(W / img.naturalWidth, H / img.naturalHeight);
-      var dw = img.naturalWidth * iScale;
-      var dh = img.naturalHeight * iScale;
-      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      drewSource = true;
-      monCache.lastVideoTime = -1;
-    }
+    var iScale = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+    var dw = img.naturalWidth * iScale;
+    var dh = img.naturalHeight * iScale;
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    monCache.lastVideoTime = -1;
 
-    if (state.compareGrade && drewSource) {
-      var logCtx = monCache.logCtx;
-      if (logCtx) {
-        logCtx.drawImage(canvas, 0, 0);
+    if (state.compareGrade) {
+      if (monCache.logCtx) {
+        monCache.logCtx.drawImage(canvas, 0, 0);
         monCache.logSynced = true;
         syncWipePosition(true);
       }
@@ -2204,10 +2120,13 @@
 
   function togglePlay() {
     if (!state.activeItem) return;
-    if (state.playerMode === "video") {
-      var vid = getActiveVideoEl();
-      if (!vid) return;
+    ensureMonitorDomCache();
+    var vid = getActiveVideoEl();
+    if (vid && monCache.embedWrap && !monCache.embedWrap.hidden) {
       if (vid.paused) {
+        if (vid.ended || state.currentTime >= state.durationSec - 0.1) {
+          vid.currentTime = 0;
+        }
         var playPromise = vid.play();
         if (playPromise && typeof playPromise.catch === "function") playPromise.catch(function () {});
       } else {
@@ -2217,18 +2136,9 @@
     }
     state.isPlaying = !state.isPlaying;
     syncPlayButtonUI();
-    var backingVid = getActiveVideoEl();
     if (state.isPlaying) {
-      if (backingVid) {
-        if (backingVid.readyState >= 1) {
-          backingVid.currentTime = state.currentTime;
-        }
-        var p = backingVid.play();
-        if (p && typeof p.catch === "function") p.catch(function () {});
-      }
       startMonitorLoop();
     } else {
-      if (backingVid) backingVid.pause();
       stopAllLoops();
       drawMonitorFrame(true);
     }
@@ -2421,110 +2331,9 @@
     if (wipeRange) {
       wipeRange.addEventListener("input", function () {
         state.wipePercent = Number(wipeRange.value);
-        revealMonitorControls(!state.isPlaying);
         if (monCache.logSynced) syncWipePosition(false);
         else drawMonitorFrame(true);
       });
-    }
-
-    var centerPlayBtn = qs("#monitor-center-play");
-    var ctrlPlayBtn = qs("#monitor-ctrl-play");
-    var ctrlMuteBtn = qs("#monitor-ctrl-mute");
-    var ctrlFsBtn = qs("#monitor-ctrl-fs");
-    var scrubRange = qs("#monitor-scrub-range");
-    var controlsBar = qs("#monitor-player-controls");
-
-    if (centerPlayBtn) centerPlayBtn.addEventListener("click", function () { togglePlay(); });
-    if (ctrlPlayBtn) ctrlPlayBtn.addEventListener("click", function () { togglePlay(); });
-    if (ctrlMuteBtn) ctrlMuteBtn.addEventListener("click", function () { toggleMute(); });
-    if (ctrlFsBtn) ctrlFsBtn.addEventListener("click", function () { toggleFullscreen(); });
-    if (scrubRange) {
-      scrubRange.addEventListener("pointerdown", function () {
-        state.isOverlayScrubbing = true;
-        revealMonitorControls(true);
-      });
-      scrubRange.addEventListener("input", function () {
-        var ratio = Math.max(0, Math.min(1, Number(scrubRange.value) / 1000));
-        monCache.lastScrubVal = Number(scrubRange.value);
-        revealMonitorControls(true);
-        seekToTime(ratio * state.durationSec);
-      });
-      ["change", "pointerup", "pointercancel"].forEach(function (evtName) {
-        scrubRange.addEventListener(evtName, function () {
-          state.isOverlayScrubbing = false;
-          revealMonitorControls(!state.isPlaying);
-        });
-      });
-    }
-
-    var monitorFrame = qs("#monitor-frame");
-    var frameDown = false;
-    var frameDownX = 0;
-    var frameDownY = 0;
-    var movedWipe = false;
-
-    function isInteractiveOverlayTarget(target) {
-      if (!target) return false;
-      if (target === wipeRange || target === centerPlayBtn || target === scrubRange) return true;
-      if (controlsBar && controlsBar.contains(target)) return true;
-      if (centerPlayBtn && centerPlayBtn.contains(target)) return true;
-      return false;
-    }
-
-    monitorFrame.addEventListener("pointerdown", function (e) {
-      if (state.playerMode !== "canvas" || isInteractiveOverlayTarget(e.target)) return;
-      frameDown = true;
-      frameDownX = e.clientX;
-      frameDownY = e.clientY;
-      movedWipe = false;
-      if (state.compareGrade) {
-        try { monitorFrame.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-    });
-
-    monitorFrame.addEventListener("pointermove", function (e) {
-      if (state.playerMode !== "canvas") return;
-      if (e.pointerType === "mouse" && !frameDown) {
-        revealMonitorControls(!state.isPlaying);
-      }
-    });
-
-    window.addEventListener("pointermove", function (e) {
-      if (!frameDown || !state.compareGrade) return;
-      if (Math.abs(e.clientX - frameDownX) > 6) {
-        movedWipe = true;
-      }
-      if (movedWipe) {
-        updateWipeFromPointer(e);
-        revealMonitorControls(!state.isPlaying);
-      }
-    });
-
-    window.addEventListener("pointerup", function (e) {
-      if (!frameDown) return;
-      var dx = Math.abs(e.clientX - frameDownX);
-      var dy = Math.abs(e.clientY - frameDownY);
-      var wasTap = !movedWipe && dx <= 8 && dy <= 8;
-      frameDown = false;
-      movedWipe = false;
-      if (wasTap && state.playerMode === "canvas" && !isInteractiveOverlayTarget(e.target)) {
-        togglePlay();
-        revealMonitorControls(!state.isPlaying);
-      }
-    });
-
-    window.addEventListener("pointercancel", function () {
-      frameDown = false;
-      movedWipe = false;
-    });
-
-    function updateWipeFromPointer(e) {
-      var rect = monitorFrame.getBoundingClientRect();
-      if (!rect.width) return;
-      state.wipePercent = Math.round(Math.max(10, Math.min(90, ((e.clientX - rect.left) / rect.width) * 100)));
-      if (wipeRange) wipeRange.value = String(state.wipePercent);
-      if (monCache.logSynced) syncWipePosition(false);
-      else drawMonitorFrame(true);
     }
 
     qsa(".guide-btn").forEach(function (btn) {
@@ -2666,15 +2475,35 @@
 
       var activeTag = document.activeElement ? document.activeElement.tagName : "";
       var activeId = document.activeElement ? document.activeElement.id : "";
-      if ((activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") && activeId !== "monitor-wipe-range" && activeId !== "monitor-scrub-range") return;
+      if ((activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") && activeId !== "monitor-wipe-range") return;
 
       if (e.key === " " && activeTag !== "BUTTON") { e.preventDefault(); togglePlay(); }
       else if (e.key === "j" || e.key === "J") { e.preventDefault(); jumpTime(-5); }
       else if (e.key === "l" || e.key === "L") { e.preventDefault(); jumpTime(5); }
       else if (e.key === "k" || e.key === "K") { e.preventDefault(); togglePlay(); }
       else if (e.key === "g" || e.key === "G") { e.preventDefault(); toggleGradeCompare(); }
-      else if (e.key === "m" || e.key === "M") { e.preventDefault(); toggleMute(); }
-      else if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === "m" || e.key === "M") {
+        var mv = getActiveVideoEl();
+        if (mv) { e.preventDefault(); mv.muted = !mv.muted; }
+      } else if (e.key === "f" || e.key === "F") {
+        var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          e.preventDefault();
+          var ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) ex.call(document);
+        } else {
+          var fv = getActiveVideoEl();
+          var targetFs = (monCache.frame && monCache.frame.requestFullscreen) ? monCache.frame : fv;
+          if (targetFs && targetFs.requestFullscreen) {
+            e.preventDefault();
+            var fp = targetFs.requestFullscreen();
+            if (fp && typeof fp.catch === "function") fp.catch(function () {});
+          } else if (fv && typeof fv.webkitEnterFullscreen === "function") {
+            e.preventDefault();
+            try { fv.webkitEnterFullscreen(); } catch (_) {}
+          }
+        }
+      }
     });
 
     var form = qs("#inquiry-form");
