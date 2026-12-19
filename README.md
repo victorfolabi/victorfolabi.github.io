@@ -8,8 +8,7 @@ Do **not** store dozens of heavy MP4s inside your website Git repository. Keep t
 
 1. **Site hosting (tiny `< 3.5 MB` Git repo without heavy MP4s):**
    - **Live Primary — Cloudflare Pages:** `https://victorfolabi.pages.dev` (unlimited static bandwidth, Lagos/global edge PoPs, `25 MiB` max single file).
-   - **GitHub Mirror — GitHub Pages:** `https://victorfolabi.github.io` (`1 GB` repo limit, `100 MB` max single file).
-   - Attach a custom domain (`victorfolabi.com`, `victorfolabi.me`, or `victorfolabi.com.ng`) for **$0** on either host.
+   - Attach a custom domain (`victorfolabi.com`, `victorfolabi.me`, or `victorfolabi.com.ng`) for **$0** on Cloudflare Pages.
 2. **Media hosting — Cloudflare R2 (`victorfolabi-media`):**
    - Active public bucket URL configured in `window.PORTFOLIO_CONFIG.media.r2BaseUrl`: `https://pub-20c78c394a43498d90e2d2f65800d095.r2.dev` (CORS configured via [`r2-cors.json`](./r2-cors.json)).
    - For each new cut exported from DaVinci Resolve 21, run [`tools/prepare_r2_video.py`](./tools/prepare_r2_video.py) with `--mobile-out` and `--sprite-out` to generate paired `+faststart` (`moov` at byte `0`) streams (`1080p HD` + `720p Fast` mobile) plus a 60-frame silent hover-scrub contact sheet:
