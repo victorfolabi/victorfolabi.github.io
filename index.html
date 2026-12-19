@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <script src="./viewport.js?v=20261219c"></script>
+  <script src="./viewport.js?v=20261219d"></script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -58,7 +58,7 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261219c" />
+  <link rel="stylesheet" href="./styles.css?v=20261219d" />
 </head>
 <body class="portfolio-app" data-theme="dark">
   <div class="film-grain-overlay" aria-hidden="true"></div>
@@ -490,7 +490,18 @@
               </div>
             </div>
             <div class="monitor-compare-hud" id="monitor-compare-hud" hidden aria-hidden="true">
-              <div class="monitor-split-line" id="monitor-split-line"></div>
+              <div
+                class="monitor-split-line"
+                id="monitor-split-line"
+                role="slider"
+                tabindex="0"
+                aria-label="RAW Log versus Final Grade split position"
+                aria-valuemin="10"
+                aria-valuemax="90"
+                aria-valuenow="50"
+              >
+                <span class="monitor-split-knob" aria-hidden="true">‹ ›</span>
+              </div>
               <span class="monitor-pill monitor-pill-log mono">FLAT / LOG</span>
               <span class="monitor-pill monitor-pill-grade mono">FINAL GRADE</span>
             </div>
@@ -498,16 +509,6 @@
               <span class="buffer-spinner" aria-hidden="true"></span>
               <span id="monitor-buffer-text">Loading video stream…</span>
             </div>
-            <input
-              type="range"
-              min="10"
-              max="90"
-              value="50"
-              class="monitor-wipe-range"
-              id="monitor-wipe-range"
-              aria-label="RAW Log versus Final Grade split position"
-              hidden
-            />
           </div>
 
           <div class="monitor-hud-strip" id="monitor-hud-strip">
@@ -650,7 +651,7 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
-  <script defer src="./projects.js?v=20261219c"></script>
-  <script defer src="./app.js?v=20261219c"></script>
+  <script defer src="./projects.js?v=20261219d"></script>
+  <script defer src="./app.js?v=20261219d"></script>
 </body>
 </html>

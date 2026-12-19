@@ -1541,6 +1541,7 @@
     }
     if (monCache.splitLine) {
       monCache.splitLine.style.left = state.wipePercent + "%";
+      monCache.splitLine.setAttribute("aria-valuenow", String(Math.round(state.wipePercent)));
     }
     monCache.lastWipePercent = state.wipePercent;
   }
@@ -1565,7 +1566,6 @@
     var dialog = qs("#screening-dialog");
     var embedWrap = monCache.embedWrap || qs("#monitor-embed-wrap");
     var canvasEl = monCache.canvas || qs("#monitor-canvas");
-    var wipeRange = qs("#monitor-wipe-range");
     var canvasTools = qs("#canvas-hud-tools");
     var hudStrip = qs("#monitor-hud-strip");
     var videoSource = parseVideoSource(resolveProjectVideoUrl(item, state.videoQuality));
@@ -1580,7 +1580,6 @@
       if (modeBreakBtn) { modeBreakBtn.classList.remove("is-active"); modeBreakBtn.setAttribute("aria-pressed", "false"); }
 
       canvasEl.hidden = true;
-      wipeRange.hidden = true;
       syncCompareLayerVisibility(false);
       syncAspectGuideOverlay();
       embedWrap.hidden = false;
@@ -1641,8 +1640,6 @@
         gradeBtn.classList.toggle("is-active", state.compareGrade);
         gradeBtn.setAttribute("aria-pressed", state.compareGrade ? "true" : "false");
       }
-      wipeRange.hidden = !state.compareGrade;
-      wipeRange.value = String(state.wipePercent);
 
       qsa(".guide-btn").forEach(function (b) {
         b.classList.toggle("is-active", b.getAttribute("data-guide") === state.aspectGuide);
@@ -2156,12 +2153,10 @@
     monCache.lastVideoTime = -1;
     monCache.logSynced = false;
     var btn = qs("#toggle-grade-btn");
-    var range = qs("#monitor-wipe-range");
     if (btn) {
       btn.classList.toggle("is-active", state.compareGrade);
       btn.setAttribute("aria-pressed", state.compareGrade ? "true" : "false");
     }
-    if (range) range.hidden = !state.compareGrade;
     if (!state.compareGrade) {
       syncCompareLayerVisibility(false);
     }
@@ -2327,10 +2322,51 @@
       });
     }
 
-    var wipeRange = qs("#monitor-wipe-range");
-    if (wipeRange) {
-      wipeRange.addEventListener("input", function () {
-        state.wipePercent = Number(wipeRange.value);
+    var splitLine = qs("#monitor-split-line");
+    if (splitLine) {
+      var draggingSplit = false;
+      function updateSplitFromPointer(e) {
+        ensureMonitorDomCache();
+        if (!monCache.frame) return;
+        var rect = monCache.frame.getBoundingClientRect();
+        if (!rect.width) return;
+        state.wipePercent = Math.round(Math.max(10, Math.min(90, ((e.clientX - rect.left) / rect.width) * 100)));
+        if (monCache.logSynced) syncWipePosition(false);
+        else drawMonitorFrame(true);
+      }
+      splitLine.addEventListener("pointerdown", function (e) {
+        if (state.playerMode !== "canvas" || !state.compareGrade) return;
+        e.preventDefault();
+        e.stopPropagation();
+        draggingSplit = true;
+        splitLine.classList.add("is-dragging");
+        try { splitLine.setPointerCapture(e.pointerId); } catch (_) {}
+        updateSplitFromPointer(e);
+      });
+      splitLine.addEventListener("click", function (e) {
+        e.stopPropagation();
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (!draggingSplit) return;
+        updateSplitFromPointer(e);
+      });
+      function endSplitDrag() {
+        if (!draggingSplit) return;
+        draggingSplit = false;
+        splitLine.classList.remove("is-dragging");
+      }
+      window.addEventListener("pointerup", endSplitDrag);
+      window.addEventListener("pointercancel", endSplitDrag);
+      splitLine.addEventListener("keydown", function (e) {
+        if (state.playerMode !== "canvas" || !state.compareGrade) return;
+        var next = state.wipePercent;
+        if (e.key === "ArrowLeft") next = Math.max(10, state.wipePercent - 5);
+        else if (e.key === "ArrowRight") next = Math.min(90, state.wipePercent + 5);
+        else if (e.key === "Home") next = 10;
+        else if (e.key === "End") next = 90;
+        else return;
+        e.preventDefault();
+        state.wipePercent = next;
         if (monCache.logSynced) syncWipePosition(false);
         else drawMonitorFrame(true);
       });
@@ -2474,8 +2510,7 @@
       }
 
       var activeTag = document.activeElement ? document.activeElement.tagName : "";
-      var activeId = document.activeElement ? document.activeElement.id : "";
-      if ((activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") && activeId !== "monitor-wipe-range") return;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
 
       if (e.key === " " && activeTag !== "BUTTON") { e.preventDefault(); togglePlay(); }
       else if (e.key === "j" || e.key === "J") { e.preventDefault(); jumpTime(-5); }
