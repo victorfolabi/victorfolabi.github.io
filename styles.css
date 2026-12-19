@@ -1583,6 +1583,45 @@ a {
   min-height: 0;
 }
 
+.screening-dialog.is-client-view .breakdown-only-block,
+.screening-dialog.is-client-view .breakdown-only-inline,
+.screening-dialog.is-client-view #nle-timeline-box,
+.screening-dialog.is-client-view #audio-vu-meters {
+  display: none !important;
+}
+
+.screening-dialog.is-breakdown-view .client-only-block {
+  display: none !important;
+}
+
+.screening-dialog.is-client-view .screening-body {
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.85fr);
+}
+
+.screening-dialog.is-client-view .screening-stage-col {
+  justify-content: center;
+}
+
+.screening-dialog.is-client-view .screening-dossier-col {
+  gap: 16px;
+}
+
+.screening-tech-specs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.client-breakdown-nudge {
+  padding-top: 2px;
+}
+
+.client-breakdown-btn {
+  width: 100%;
+  justify-content: space-between;
+}
+
 .screening-stage-col {
   padding: 15px 18px;
   background: var(--theater-bg);
@@ -1922,9 +1961,38 @@ a {
   border-color: rgba(176, 134, 212, 0.58);
 }
 
+.nle-track-lane.is-audio-lane {
+  height: 32px;
+}
+
 .nle-clip.is-audio {
-  background: rgba(48, 122, 86, 0.36);
-  border-color: rgba(82, 174, 128, 0.5);
+  background: rgba(34, 94, 66, 0.42);
+  border-color: rgba(82, 174, 128, 0.56);
+}
+
+.nle-audio-waveform {
+  position: absolute;
+  inset: 2px 0;
+  width: 100%;
+  height: calc(100% - 4px);
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.nle-cut-snap-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(212, 155, 84, 0.36);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nle-clip.is-audio .nle-clip-label {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
 .nle-clip:hover {
@@ -2482,10 +2550,15 @@ a {
   .screening-body {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   }
+
+  .screening-dialog.is-client-view .screening-body {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.95fr);
+  }
 }
 
 @media (max-width: 899px) {
-  .screening-body {
+  .screening-body,
+  .screening-dialog.is-client-view .screening-body {
     grid-template-columns: 1fr;
   }
 

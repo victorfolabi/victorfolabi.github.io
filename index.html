@@ -468,17 +468,19 @@
     aria-labelledby="dossier-title"
     aria-hidden="true"
   >
-    <div class="screening-dialog">
+    <div class="screening-dialog is-client-view" id="screening-dialog">
       <div class="screening-topbar">
         <div class="screening-specs mono" id="modal-specs-bar">
           <span class="screening-spec-pill" id="modal-category-pill">Brand Promo / Social</span>
           <span id="modal-spec-year">2026</span>
-          <span>·</span>
-          <span id="modal-spec-aspect">16:9 · 1920×1080</span>
-          <span>·</span>
-          <span id="modal-spec-fps">30.000 fps</span>
-          <span>·</span>
-          <span id="modal-spec-codec">H.264 MP4</span>
+          <span class="screening-tech-specs breakdown-only-inline">
+            <span>·</span>
+            <span id="modal-spec-aspect">16:9 · 1920×1080</span>
+            <span>·</span>
+            <span id="modal-spec-fps">30.000 fps</span>
+            <span>·</span>
+            <span id="modal-spec-codec">H.264 MP4</span>
+          </span>
         </div>
 
         <div class="screening-nav-btns">
@@ -571,7 +573,7 @@
             </div>
           </div>
 
-          <div class="nle-timeline-box">
+          <div class="nle-timeline-box" id="nle-timeline-box">
             <div class="nle-header mono">
               <span id="nle-sequence-label">Original DaVinci Resolve Project (22.drp) · 22_MASTER</span>
               <div class="nle-legend" aria-label="Timeline clip legend">
@@ -611,26 +613,32 @@
             <p class="dossier-role" id="dossier-role">Editor · Pacing, Grade &amp; Social Delivery</p>
           </div>
 
-          <div class="dossier-metrics" id="dossier-metrics"></div>
+          <div class="dossier-metrics breakdown-only-block" id="dossier-metrics"></div>
 
           <div>
-            <span class="dossier-section-label mono">The Brief</span>
+            <span class="dossier-section-label mono breakdown-only-block">The Brief</span>
             <p class="dossier-text" id="dossier-brief"></p>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Editorial Approach</span>
             <p class="dossier-text" id="dossier-approach"></p>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Deliverables</span>
             <ul class="dossier-list" id="dossier-deliverables"></ul>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Workflow &amp; Technical Specs</span>
             <div class="dossier-specs-grid" id="dossier-specs-grid"></div>
+          </div>
+
+          <div class="client-breakdown-nudge client-only-block">
+            <button type="button" class="btn btn-ghost client-breakdown-btn" id="client-open-breakdown-btn">
+              Inspect NLE Beat Breakdown &amp; Timeline →
+            </button>
           </div>
 
           <div class="dossier-cta-bar">

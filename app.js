@@ -1076,8 +1076,50 @@
       rulerEl.innerHTML = ticksHtml;
     }
 
+    var cutPoints = {};
+    tl.tracks.forEach(function (track) {
+      if (track.kind === "audio") return;
+      (track.clips || []).forEach(function (clip) {
+        if (clip.startFrame > 0 && clip.startFrame < totalFrames) {
+          var pctKey = ((clip.startFrame / totalFrames) * 100).toFixed(3);
+          cutPoints[pctKey] = true;
+        }
+      });
+    });
+    var cutPointKeys = Object.keys(cutPoints);
+
+    var waveformSvg = "";
+    if (tl.audioWaveform && tl.audioWaveform.length) {
+      var peaks = tl.audioWaveform;
+      var wCount = peaks.length;
+      var bars = peaks
+        .map(function (val, i) {
+          var norm = Math.max(0.08, Math.min(1, Number(val) / 100));
+          var barH = (norm * 24).toFixed(2);
+          var barY = (14 - norm * 12).toFixed(2);
+          return '<rect x="' + (i + 0.12).toFixed(2) + '" y="' + barY + '" width="0.72" height="' + barH + '" rx="0.25" />';
+        })
+        .join("");
+      waveformSvg =
+        '<svg class="nle-audio-waveform" viewBox="0 0 ' +
+        wCount +
+        ' 28" preserveAspectRatio="none" aria-hidden="true" fill="rgba(126, 218, 168, 0.78)">' +
+        bars +
+        "</svg>";
+    }
+
     rowsEl.innerHTML = tl.tracks
       .map(function (track) {
+        var isAudioTrack = track.kind === "audio";
+        var laneExtraCls = isAudioTrack ? " is-audio-lane" : "";
+        var snapTicksHtml = isAudioTrack
+          ? cutPointKeys
+              .map(function (pctStr) {
+                return '<span class="nle-cut-snap-tick" style="left:' + pctStr + '%"></span>';
+              })
+              .join("")
+          : "";
+
         var clipsHtml = (track.clips || [])
           .map(function (clip) {
             var leftPct = (clip.startFrame / totalFrames) * 100;
@@ -1119,6 +1161,7 @@
               '%" title="' +
               escapeHtml(tip) +
               '">' +
+              (clip.type === "audio" ? waveformSvg : "") +
               '<span class="nle-clip-label">' +
               escapeHtml(clip.shortName || clip.name) +
               "</span>" +
@@ -1132,7 +1175,10 @@
           '<span class="nle-track-label mono">' +
           escapeHtml(track.label) +
           "</span>" +
-          '<div class="nle-track-lane">' +
+          '<div class="nle-track-lane' +
+          laneExtraCls +
+          '">' +
+          snapTicksHtml +
           clipsHtml +
           "</div>" +
           "</div>"
@@ -1297,6 +1343,7 @@
     if (!item) return;
 
     stopAllLoops();
+    var dialog = qs("#screening-dialog");
     var embedWrap = qs("#monitor-embed-wrap");
     var canvasEl = qs("#monitor-canvas");
     var wipeRange = qs("#monitor-wipe-range");
@@ -1309,6 +1356,7 @@
 
     if (mode === "video" && videoSource) {
       state.playerMode = "video";
+      if (dialog) { dialog.classList.add("is-client-view"); dialog.classList.remove("is-breakdown-view"); }
       if (modeVideoBtn) { modeVideoBtn.classList.add("is-active"); modeVideoBtn.setAttribute("aria-pressed", "true"); }
       if (modeBreakBtn) { modeBreakBtn.classList.remove("is-active"); modeBreakBtn.setAttribute("aria-pressed", "false"); }
 
@@ -1355,10 +1403,15 @@
       syncTimelineUI();
     } else {
       state.playerMode = "canvas";
+      if (dialog) { dialog.classList.remove("is-client-view"); dialog.classList.add("is-breakdown-view"); }
       setBufferOverlay(false);
       syncQualityButtonUI(item);
       if (modeBreakBtn) { modeBreakBtn.classList.add("is-active"); modeBreakBtn.setAttribute("aria-pressed", "true"); }
       if (modeVideoBtn) { modeVideoBtn.classList.remove("is-active"); modeVideoBtn.setAttribute("aria-pressed", "false"); }
+
+      if (state.currentTime >= state.durationSec - 0.15) {
+        state.currentTime = 0;
+      }
 
       if (item.secondaryStills && item.secondaryStills.length) {
         item.secondaryStills.forEach(function (src) { loadImage(src); });
@@ -1376,6 +1429,8 @@
           if (backingVideo.readyState >= 1 && Math.abs(backingVideo.currentTime - state.currentTime) > 0.08) {
             try { backingVideo.currentTime = state.currentTime; } catch (_) {}
           }
+          var bp = backingVideo.play();
+          if (bp && typeof bp.catch === "function") bp.catch(function () {});
         }
       } else {
         embedWrap.classList.remove("is-canvas-backing");
@@ -1398,6 +1453,9 @@
       state.isPlaying = true;
       syncPlayButtonUI();
       syncTimelineUI();
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(syncTimelineUI);
+      }
       startMonitorLoop();
     }
   }
@@ -1951,8 +2009,10 @@
 
     var modeVideoBtn = qs("#mode-video-btn");
     var modeBreakBtn = qs("#mode-breakdown-btn");
+    var clientBreakBtn = qs("#client-open-breakdown-btn");
     if (modeVideoBtn) modeVideoBtn.addEventListener("click", function () { setPlayerMode("video"); });
     if (modeBreakBtn) modeBreakBtn.addEventListener("click", function () { setPlayerMode("canvas"); });
+    if (clientBreakBtn) clientBreakBtn.addEventListener("click", function () { setPlayerMode("canvas"); });
 
     qs("#transport-play-btn").addEventListener("click", togglePlay);
     qs("#transport-back-btn").addEventListener("click", function () { jumpTime(-5); });
