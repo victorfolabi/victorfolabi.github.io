@@ -24,7 +24,6 @@
     blobUrls: {},
     lastFocusedEl: null,
     lastInquirySummary: "",
-    canvasFilterSupported: null,
     videoQuality: null,
     videoFallbackAttempted: false
   };
@@ -178,6 +177,9 @@
       if (conn.effectiveType === "slow-2g" || conn.effectiveType === "2g" || conn.effectiveType === "3g") {
         return true;
       }
+    }
+    if (document.documentElement && document.documentElement.classList.contains("is-requested-desktop")) {
+      return false;
     }
     if (window.innerWidth <= 768) return true;
     return false;
@@ -1074,8 +1076,50 @@
       rulerEl.innerHTML = ticksHtml;
     }
 
+    var cutPoints = {};
+    tl.tracks.forEach(function (track) {
+      if (track.kind === "audio") return;
+      (track.clips || []).forEach(function (clip) {
+        if (clip.startFrame > 0 && clip.startFrame < totalFrames) {
+          var pctKey = ((clip.startFrame / totalFrames) * 100).toFixed(3);
+          cutPoints[pctKey] = true;
+        }
+      });
+    });
+    var cutPointKeys = Object.keys(cutPoints);
+
+    var waveformSvg = "";
+    if (tl.audioWaveform && tl.audioWaveform.length) {
+      var peaks = tl.audioWaveform;
+      var wCount = peaks.length;
+      var bars = peaks
+        .map(function (val, i) {
+          var norm = Math.max(0.08, Math.min(1, Number(val) / 100));
+          var barH = (norm * 24).toFixed(2);
+          var barY = (14 - norm * 12).toFixed(2);
+          return '<rect x="' + (i + 0.12).toFixed(2) + '" y="' + barY + '" width="0.72" height="' + barH + '" rx="0.25" />';
+        })
+        .join("");
+      waveformSvg =
+        '<svg class="nle-audio-waveform" viewBox="0 0 ' +
+        wCount +
+        ' 28" preserveAspectRatio="none" aria-hidden="true" fill="rgba(126, 218, 168, 0.78)">' +
+        bars +
+        "</svg>";
+    }
+
     rowsEl.innerHTML = tl.tracks
       .map(function (track) {
+        var isAudioTrack = track.kind === "audio";
+        var laneExtraCls = isAudioTrack ? " is-audio-lane" : "";
+        var snapTicksHtml = isAudioTrack
+          ? cutPointKeys
+              .map(function (pctStr) {
+                return '<span class="nle-cut-snap-tick" style="left:' + pctStr + '%"></span>';
+              })
+              .join("")
+          : "";
+
         var clipsHtml = (track.clips || [])
           .map(function (clip) {
             var leftPct = (clip.startFrame / totalFrames) * 100;
@@ -1117,6 +1161,7 @@
               '%" title="' +
               escapeHtml(tip) +
               '">' +
+              (clip.type === "audio" ? waveformSvg : "") +
               '<span class="nle-clip-label">' +
               escapeHtml(clip.shortName || clip.name) +
               "</span>" +
@@ -1130,7 +1175,10 @@
           '<span class="nle-track-label mono">' +
           escapeHtml(track.label) +
           "</span>" +
-          '<div class="nle-track-lane">' +
+          '<div class="nle-track-lane' +
+          laneExtraCls +
+          '">' +
+          snapTicksHtml +
           clipsHtml +
           "</div>" +
           "</div>"
@@ -1281,11 +1329,21 @@
     qs("#modal-close-btn").focus();
   }
 
+  function syncCompareLayerVisibility(active) {
+    var logCanvas = qs("#monitor-canvas-log");
+    var compareHud = qs("#monitor-compare-hud");
+    var frame = qs("#monitor-frame");
+    if (logCanvas) logCanvas.hidden = !active;
+    if (compareHud) compareHud.hidden = !active;
+    if (frame) frame.classList.toggle("is-comparing", !!active);
+  }
+
   function setPlayerMode(mode) {
     var item = state.activeItem;
     if (!item) return;
 
     stopAllLoops();
+    var dialog = qs("#screening-dialog");
     var embedWrap = qs("#monitor-embed-wrap");
     var canvasEl = qs("#monitor-canvas");
     var wipeRange = qs("#monitor-wipe-range");
@@ -1298,11 +1356,13 @@
 
     if (mode === "video" && videoSource) {
       state.playerMode = "video";
+      if (dialog) { dialog.classList.add("is-client-view"); dialog.classList.remove("is-breakdown-view"); }
       if (modeVideoBtn) { modeVideoBtn.classList.add("is-active"); modeVideoBtn.setAttribute("aria-pressed", "true"); }
       if (modeBreakBtn) { modeBreakBtn.classList.remove("is-active"); modeBreakBtn.setAttribute("aria-pressed", "false"); }
 
       canvasEl.hidden = true;
       wipeRange.hidden = true;
+      syncCompareLayerVisibility(false);
       embedWrap.classList.remove("is-canvas-backing");
       embedWrap.hidden = false;
       hudStrip.hidden = false;
@@ -1343,10 +1403,15 @@
       syncTimelineUI();
     } else {
       state.playerMode = "canvas";
+      if (dialog) { dialog.classList.remove("is-client-view"); dialog.classList.add("is-breakdown-view"); }
       setBufferOverlay(false);
       syncQualityButtonUI(item);
       if (modeBreakBtn) { modeBreakBtn.classList.add("is-active"); modeBreakBtn.setAttribute("aria-pressed", "true"); }
       if (modeVideoBtn) { modeVideoBtn.classList.remove("is-active"); modeVideoBtn.setAttribute("aria-pressed", "false"); }
+
+      if (state.currentTime >= state.durationSec - 0.15) {
+        state.currentTime = 0;
+      }
 
       if (item.secondaryStills && item.secondaryStills.length) {
         item.secondaryStills.forEach(function (src) { loadImage(src); });
@@ -1364,6 +1429,8 @@
           if (backingVideo.readyState >= 1 && Math.abs(backingVideo.currentTime - state.currentTime) > 0.08) {
             try { backingVideo.currentTime = state.currentTime; } catch (_) {}
           }
+          var bp = backingVideo.play();
+          if (bp && typeof bp.catch === "function") bp.catch(function () {});
         }
       } else {
         embedWrap.classList.remove("is-canvas-backing");
@@ -1386,6 +1453,9 @@
       state.isPlaying = true;
       syncPlayButtonUI();
       syncTimelineUI();
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(syncTimelineUI);
+      }
       startMonitorLoop();
     }
   }
@@ -1393,6 +1463,7 @@
   function closeScreening() {
     stopAllLoops();
     setBufferOverlay(false);
+    syncCompareLayerVisibility(false);
     state.isPlaying = false;
     var vid = getActiveVideoEl();
     if (vid) {
@@ -1632,6 +1703,7 @@
       });
 
       if (!img || !img.complete || img.naturalWidth === 0) {
+        syncCompareLayerVisibility(false);
         ctx.fillStyle = "#a6a198";
         ctx.font = '500 14px "JetBrains Mono", monospace';
         ctx.fillText("LOADING MASTER FRAME...", 28, H / 2);
@@ -1639,77 +1711,58 @@
       }
     }
 
-    function supportsCanvasFilter(c) {
-      if (state.canvasFilterSupported !== null) return state.canvasFilterSupported;
+    var drewSource = false;
+    if (canDrawLiveVideo) {
       try {
-        c.filter = "saturate(0.5)";
-        state.canvasFilterSupported = typeof c.filter === "string" && c.filter.indexOf("saturate") !== -1;
-        c.filter = "none";
+        var vScale = Math.min(W / vid.videoWidth, H / vid.videoHeight);
+        var vw = vid.videoWidth * vScale;
+        var vh = vid.videoHeight * vScale;
+        ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+        drewSource = true;
       } catch (err) {
-        state.canvasFilterSupported = false;
+        drewSource = false;
       }
-      return state.canvasFilterSupported;
-    }
-
-    function drawVisualSource(filterStr) {
-      ctx.save();
-      if (supportsCanvasFilter(ctx)) {
-        ctx.filter = filterStr || "none";
-      }
-      if (canDrawLiveVideo) {
-        try {
-          var vScale = Math.min(W / vid.videoWidth, H / vid.videoHeight);
-          var vw = vid.videoWidth * vScale;
-          var vh = vid.videoHeight * vScale;
-          ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
-          ctx.restore();
-          return true;
-        } catch (err) {
-          ctx.restore();
-          return false;
-        }
-      }
+    } else if (img) {
       var iScale = Math.min(W / img.naturalWidth, H / img.naturalHeight);
       var dw = img.naturalWidth * iScale;
       var dh = img.naturalHeight * iScale;
       ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      ctx.restore();
-      return true;
+      drewSource = true;
     }
 
-    if (state.compareGrade) {
-      var splitX = Math.round((state.wipePercent / 100) * W);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, splitX, H);
-      ctx.clip();
-      var drewFlat = drawVisualSource("saturate(0.32) contrast(0.74) brightness(1.13)");
-      if (drewFlat && !supportsCanvasFilter(ctx)) {
-        ctx.fillStyle = "rgba(182, 180, 174, 0.24)";
-        ctx.fillRect(0, 0, splitX, H);
-      }
-      ctx.restore();
+    var barH = 0;
+    if (state.aspectGuide === "2.39") {
+      var scopeH = Math.round(W / 2.39);
+      barH = Math.max(0, Math.round((H - scopeH) / 2));
+    }
 
-      if (drewFlat) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(splitX, 0, W - splitX, H);
-        ctx.clip();
-        drawVisualSource("");
-        ctx.restore();
-
-        ctx.fillStyle = "#d49b54";
-        ctx.fillRect(splitX - 1, 0, 2, H);
-        drawCanvasPill(ctx, 18, 18, "FLAT / UNGRADED", "rgba(11,11,13,0.78)", "#e9e4da");
-        drawCanvasPill(ctx, W - 122, 18, "FINAL GRADE", "rgba(11,11,13,0.78)", "#d49b54");
+    if (state.compareGrade && drewSource) {
+      var logCanvas = qs("#monitor-canvas-log");
+      var splitLine = qs("#monitor-split-line");
+      var logCtx = logCanvas && logCanvas.getContext ? logCanvas.getContext("2d") : null;
+      if (logCanvas && logCtx) {
+        logCtx.clearRect(0, 0, W, H);
+        logCtx.drawImage(canvas, 0, 0);
+        var rightClip = (100 - state.wipePercent) + "%";
+        var clipVal;
+        if (state.aspectGuide === "2.39" && barH > 0) {
+          var barPct = ((barH / H) * 100).toFixed(3) + "%";
+          clipVal = "inset(" + barPct + " " + rightClip + " " + barPct + " 0)";
+        } else {
+          clipVal = "inset(0 " + rightClip + " 0 0)";
+        }
+        logCanvas.style.webkitClipPath = clipVal;
+        logCanvas.style.clipPath = clipVal;
       }
+      if (splitLine) {
+        splitLine.style.left = state.wipePercent + "%";
+      }
+      syncCompareLayerVisibility(true);
     } else {
-      drawVisualSource("");
+      syncCompareLayerVisibility(false);
     }
 
     if (state.aspectGuide === "2.39") {
-      var scopeH = Math.round(W / 2.39);
-      var barH = Math.max(0, Math.round((H - scopeH) / 2));
       ctx.fillStyle = "rgba(4, 4, 6, 0.92)";
       ctx.fillRect(0, 0, W, barH);
       ctx.fillRect(0, H - barH, W, barH);
@@ -1821,6 +1874,9 @@
       btn.setAttribute("aria-pressed", state.compareGrade ? "true" : "false");
     }
     if (range) range.hidden = !state.compareGrade;
+    if (!state.compareGrade) {
+      syncCompareLayerVisibility(false);
+    }
     drawMonitorFrame();
   }
 
@@ -1953,8 +2009,10 @@
 
     var modeVideoBtn = qs("#mode-video-btn");
     var modeBreakBtn = qs("#mode-breakdown-btn");
+    var clientBreakBtn = qs("#client-open-breakdown-btn");
     if (modeVideoBtn) modeVideoBtn.addEventListener("click", function () { setPlayerMode("video"); });
     if (modeBreakBtn) modeBreakBtn.addEventListener("click", function () { setPlayerMode("canvas"); });
+    if (clientBreakBtn) clientBreakBtn.addEventListener("click", function () { setPlayerMode("canvas"); });
 
     qs("#transport-play-btn").addEventListener("click", togglePlay);
     qs("#transport-back-btn").addEventListener("click", function () { jumpTime(-5); });

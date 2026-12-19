@@ -2,7 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var hasMobileToken = /iPhone|iPod|Android|Mobile|IEMobile|Opera Mini/i.test(ua);
+      var hasDesktopOS = /Macintosh|Mac OS X|Windows NT|X11|CrOS/i.test(ua);
+      var isCriOSDesktop = /CriOS\//i.test(ua) && !hasMobileToken;
+      var isTouch =
+        (navigator.maxTouchPoints && navigator.maxTouchPoints > 1) ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      var shortSide = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+      if ((isCriOSDesktop || (hasDesktopOS && !hasMobileToken)) && isTouch && shortSide <= 520) {
+        var vp = document.getElementById("viewport-meta");
+        var curW = window.innerWidth || shortSide;
+        var scale = Math.max(0.25, Math.min(1, curW / 1040)).toFixed(3);
+        if (vp) {
+          vp.setAttribute("content", "width=1040, initial-scale=" + scale + ", viewport-fit=cover");
+        }
+        document.documentElement.classList.add("is-requested-desktop");
+      }
+    })();
+  </script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -447,17 +468,19 @@
     aria-labelledby="dossier-title"
     aria-hidden="true"
   >
-    <div class="screening-dialog">
+    <div class="screening-dialog is-client-view" id="screening-dialog">
       <div class="screening-topbar">
         <div class="screening-specs mono" id="modal-specs-bar">
           <span class="screening-spec-pill" id="modal-category-pill">Brand Promo / Social</span>
           <span id="modal-spec-year">2026</span>
-          <span>·</span>
-          <span id="modal-spec-aspect">16:9 · 1920×1080</span>
-          <span>·</span>
-          <span id="modal-spec-fps">30.000 fps</span>
-          <span>·</span>
-          <span id="modal-spec-codec">H.264 MP4</span>
+          <span class="screening-tech-specs breakdown-only-inline">
+            <span>·</span>
+            <span id="modal-spec-aspect">16:9 · 1920×1080</span>
+            <span>·</span>
+            <span id="modal-spec-fps">30.000 fps</span>
+            <span>·</span>
+            <span id="modal-spec-codec">H.264 MP4</span>
+          </span>
         </div>
 
         <div class="screening-nav-btns">
@@ -479,6 +502,12 @@
         <div class="screening-stage-col">
           <div class="monitor-frame" id="monitor-frame">
             <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540"></canvas>
+            <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540" hidden aria-hidden="true"></canvas>
+            <div class="monitor-compare-hud" id="monitor-compare-hud" hidden aria-hidden="true">
+              <div class="monitor-split-line" id="monitor-split-line"></div>
+              <span class="monitor-pill monitor-pill-log mono">FLAT / LOG</span>
+              <span class="monitor-pill monitor-pill-grade mono">FINAL GRADE</span>
+            </div>
             <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
             <div class="monitor-buffer-overlay mono" id="monitor-buffer-overlay" hidden>
               <span class="buffer-spinner" aria-hidden="true"></span>
@@ -544,7 +573,7 @@
             </div>
           </div>
 
-          <div class="nle-timeline-box">
+          <div class="nle-timeline-box" id="nle-timeline-box">
             <div class="nle-header mono">
               <span id="nle-sequence-label">Original DaVinci Resolve Project (22.drp) · 22_MASTER</span>
               <div class="nle-legend" aria-label="Timeline clip legend">
@@ -584,26 +613,32 @@
             <p class="dossier-role" id="dossier-role">Editor · Pacing, Grade &amp; Social Delivery</p>
           </div>
 
-          <div class="dossier-metrics" id="dossier-metrics"></div>
+          <div class="dossier-metrics breakdown-only-block" id="dossier-metrics"></div>
 
           <div>
-            <span class="dossier-section-label mono">The Brief</span>
+            <span class="dossier-section-label mono breakdown-only-block">The Brief</span>
             <p class="dossier-text" id="dossier-brief"></p>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Editorial Approach</span>
             <p class="dossier-text" id="dossier-approach"></p>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Deliverables</span>
             <ul class="dossier-list" id="dossier-deliverables"></ul>
           </div>
 
-          <div>
+          <div class="breakdown-only-block">
             <span class="dossier-section-label mono">Workflow &amp; Technical Specs</span>
             <div class="dossier-specs-grid" id="dossier-specs-grid"></div>
+          </div>
+
+          <div class="client-breakdown-nudge client-only-block">
+            <button type="button" class="btn btn-ghost client-breakdown-btn" id="client-open-breakdown-btn">
+              Inspect NLE Beat Breakdown &amp; Timeline →
+            </button>
           </div>
 
           <div class="dossier-cta-bar">
