@@ -86,7 +86,7 @@ window.PORTFOLIO_CONFIG = {
       "Proxy Workflows"
     ],
     links: {
-      resume: "https://docs.google.com/document/d/1TZ_MP9lDdf5av7fxq2dtmRHTaLbsGOEpaSPbdTq7BHk/edit",
+      resume: "https://docs.google.com/document/d/1FawOh5Wsib04ZaofDyQeoqbupq41GsMBaUSHcrSE5T8/edit",
       linkedin: "https://linkedin.com/in/victorfolabi",
       telegram: "https://t.me/victorfolabi",
       instagram: "https://instagram.com/victorfolabi"
