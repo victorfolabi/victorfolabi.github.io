@@ -3,8 +3,7 @@
     {
       "allowed": {
         "origins": [
-          "https://victorfolabi.pages.dev",
-          "https://victorfolabi.github.io"
+          "https://victorfolabi.pages.dev"
         ],
         "methods": [
           "GET",

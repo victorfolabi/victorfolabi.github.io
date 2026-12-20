@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <script src="./viewport.js"></script>
+  <script src="./viewport.js?v=20261219e"></script>
   <title>Victor Folabi — Video Editor | DaVinci Resolve 21</title>
   <meta
     name="description"
@@ -58,7 +58,7 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261219e" />
 </head>
 <body class="portfolio-app" data-theme="dark">
   <div class="film-grain-overlay" aria-hidden="true"></div>
@@ -422,7 +422,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <span id="footer-copy">© 2026 Victor Folabi · Akure, Nigeria.</span>
-      <span class="mono footer-shortcuts">Shortcuts: Space Play · J/L ±5s · G Grade · Esc Close</span>
+      <span class="mono footer-shortcuts">Shortcuts: Space Play · J/L ±5s · G Grade · M Mute · Esc Close</span>
     </div>
   </footer>
 
@@ -468,28 +468,47 @@
       <div class="screening-body">
         <div class="screening-stage-col">
           <div class="monitor-frame" id="monitor-frame">
-            <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540"></canvas>
-            <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540" hidden aria-hidden="true"></canvas>
+            <div class="monitor-video-stage">
+              <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
+              <canvas class="monitor-canvas" id="monitor-canvas" width="960" height="540" hidden></canvas>
+              <div class="monitor-log-clip" id="monitor-log-clip" hidden aria-hidden="true">
+                <canvas class="monitor-canvas monitor-canvas-log" id="monitor-canvas-log" width="960" height="540"></canvas>
+              </div>
+            </div>
+            <div class="monitor-guide-overlay" id="monitor-guide-overlay" hidden aria-hidden="true">
+              <div class="monitor-guide-239">
+                <div class="guide-matte-top"></div>
+                <div class="guide-matte-bottom"></div>
+                <div class="guide-frame-239"></div>
+                <span class="guide-badge guide-badge-239 mono">2.39:1 SCOPE</span>
+              </div>
+              <div class="monitor-guide-916">
+                <div class="guide-matte-left"></div>
+                <div class="guide-matte-right"></div>
+                <div class="guide-frame-916"></div>
+                <span class="guide-badge guide-badge-916 mono">9:16 REFRAME</span>
+              </div>
+            </div>
             <div class="monitor-compare-hud" id="monitor-compare-hud" hidden aria-hidden="true">
-              <div class="monitor-split-line" id="monitor-split-line"></div>
+              <div
+                class="monitor-split-line"
+                id="monitor-split-line"
+                role="slider"
+                tabindex="0"
+                aria-label="RAW Log versus Final Grade split position"
+                aria-valuemin="10"
+                aria-valuemax="90"
+                aria-valuenow="50"
+              >
+                <span class="monitor-split-knob" aria-hidden="true">‹ ›</span>
+              </div>
               <span class="monitor-pill monitor-pill-log mono">FLAT / LOG</span>
               <span class="monitor-pill monitor-pill-grade mono">FINAL GRADE</span>
             </div>
-            <div class="monitor-embed-wrap" id="monitor-embed-wrap" hidden></div>
             <div class="monitor-buffer-overlay mono" id="monitor-buffer-overlay" hidden>
               <span class="buffer-spinner" aria-hidden="true"></span>
               <span id="monitor-buffer-text">Loading video stream…</span>
             </div>
-            <input
-              type="range"
-              min="10"
-              max="90"
-              value="50"
-              class="monitor-wipe-range"
-              id="monitor-wipe-range"
-              aria-label="RAW Log versus Final Grade split position"
-              hidden
-            />
           </div>
 
           <div class="monitor-hud-strip" id="monitor-hud-strip">
@@ -528,15 +547,6 @@
               >
                 1080p HD
               </button>
-              <a
-                class="cinema-btn"
-                id="hud-drive-link"
-                href="https://drive.google.com/file/d/1QfIkm262Idw0aRSCycUy_H6b4b-MUvDG/view?usp=drivesdk"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open Master in Drive ↗
-              </a>
             </div>
           </div>
 
@@ -632,7 +642,7 @@
 
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
 
-  <script defer src="./projects.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./projects.js?v=20261219e"></script>
+  <script defer src="./app.js?v=20261219e"></script>
 </body>
 </html>
